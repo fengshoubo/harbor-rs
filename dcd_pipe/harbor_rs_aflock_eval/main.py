@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import shutil
 import socket
 import ssl
@@ -30,6 +31,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import tomllib
 import uuid
 from pathlib import Path
 from typing import Any
@@ -48,6 +50,7 @@ TEST_SCRIPT = f"{TESTS_DIR}/test.sh"
 TEST_STDOUT = "/logs/verifier/test-stdout.txt"
 REWARD_TEXT = "/logs/verifier/reward.txt"
 REWARD_JSON = "/logs/verifier/reward.json"
+CTRF_JSON = "/logs/verifier/ctrf.json"
 
 _INIT_LOCK = threading.Lock()
 _CACHED_HARBOR_BIN: Path | None = None
@@ -214,6 +217,151 @@ def _extract_pytest_summary(log_text: str) -> str:
         if "passed" in s or "failed" in s or "error" in s.lower():
             return s[:240]
     return ""
+
+
+def _parse_task_toml(task_toml_text: str) -> dict[str, Any]:
+    """Extract artifacts, verifier environment_mode, and resource hints from task.toml."""
+    out: dict[str, Any] = {
+        "artifacts": [],
+        "verifier_env_mode": "",
+        "memory_mb": None,
+        "cpus": None,
+        "docker_image": "",
+    }
+    if not task_toml_text or not task_toml_text.strip():
+        return out
+    try:
+        parsed = tomllib.loads(task_toml_text)
+    except Exception:  # noqa: BLE001
+        return out
+    if not isinstance(parsed, dict):
+        return out
+    raw_artifacts = parsed.get("artifacts")
+    if isinstance(raw_artifacts, list):
+        out["artifacts"] = [str(p).strip() for p in raw_artifacts if str(p).strip()]
+    verifier = parsed.get("verifier")
+    if isinstance(verifier, dict):
+        out["verifier_env_mode"] = str(verifier.get("environment_mode") or "").strip().lower()
+    env = parsed.get("environment")
+    if isinstance(env, dict):
+        if env.get("memory_mb") is not None:
+            try:
+                out["memory_mb"] = int(env["memory_mb"])
+            except (TypeError, ValueError):
+                pass
+        if env.get("cpus") is not None:
+            try:
+                out["cpus"] = float(env["cpus"])
+            except (TypeError, ValueError):
+                pass
+        if env.get("docker_image"):
+            out["docker_image"] = str(env["docker_image"]).strip()
+    return out
+
+
+def _parse_ctrf_json(raw_text: str) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    """Parse CTRF JSON report into summary counts and capped per-test statuses."""
+    if not raw_text or not raw_text.strip() or raw_text.strip() == "MISSING":
+        return {}, []
+    try:
+        data = json.loads(raw_text)
+    except json.JSONDecodeError:
+        return {}, []
+    if not isinstance(data, dict):
+        return {}, []
+    results = data.get("results")
+    if not isinstance(results, dict):
+        return {}, []
+    summary_raw = results.get("summary")
+    summary: dict[str, Any] = {}
+    if isinstance(summary_raw, dict):
+        for key in ("tests", "passed", "failed", "skipped", "pending", "other"):
+            if key in summary_raw and summary_raw[key] is not None:
+                try:
+                    summary[key] = int(summary_raw[key])
+                except (TypeError, ValueError):
+                    pass
+    tests_raw = results.get("tests")
+    tests_out: list[dict[str, str]] = []
+    if isinstance(tests_raw, list):
+        for entry in tests_raw[:50]:
+            if isinstance(entry, dict):
+                tests_out.append({
+                    "name": str(entry.get("name") or "")[:200],
+                    "status": str(entry.get("status") or ""),
+                })
+    return summary, tests_out
+
+
+def _build_artifact_pack_cmd(artifacts: list[str], tar_dest: str) -> str:
+    """Build a POSIX sh command that packs existing artifact paths into tar_dest."""
+    targets = [p for p in artifacts if p.startswith("/")] or ["/app"]
+    quoted = " ".join(shlex.quote(p) for p in targets)
+    return (
+        "PRESENT=''; MISSING=''; "
+        f"for p in {quoted}; do "
+        "if [ -e \"$p\" ]; then "
+        "rel=\"${p#/}\"; "
+        "PRESENT=\"$PRESENT $rel\"; "
+        "printf '__ARTIFACT_PRESENT__:%s\\n' \"$p\"; "
+        "else "
+        "printf '__ARTIFACT_MISSING__:%s\\n' \"$p\"; "
+        "fi; "
+        "done; "
+        f"if [ -n \"$PRESENT\" ]; then tar -C / -cf {shlex.quote(tar_dest)} $PRESENT; fi"
+    )
+
+
+def _parse_artifact_markers(stdout: str) -> tuple[list[str], list[str]]:
+    present: list[str] = []
+    missing: list[str] = []
+    for line in stdout.splitlines():
+        s = line.strip()
+        if s.startswith("__ARTIFACT_PRESENT__:"):
+            present.append(s.split(":", 1)[1])
+        elif s.startswith("__ARTIFACT_MISSING__:"):
+            missing.append(s.split(":", 1)[1])
+    return present, missing
+
+
+def _collect_verifier_outputs(
+    active_sb: Any,
+    meta: dict[str, Any],
+    verifier_timeout_s: int,
+    log_tail_chars: int,
+) -> tuple[float | None, dict[str, Any]]:
+    lim = max(500, log_tail_chars)
+    log_res = active_sb.run(f"tail -c {lim + 1} {TEST_STDOUT} 2>/dev/null || true", deadline_s=30)
+    ver_log = _tail(str(getattr(log_res, "stdout", "") or ""), lim)
+    meta["verifier_log"] = ver_log
+    meta["verifier_summary"] = _extract_pytest_summary(ver_log)
+
+    ctrf_res = active_sb.run(
+        f"if [ -f {CTRF_JSON} ]; then cat {CTRF_JSON}; else echo MISSING; fi",
+        deadline_s=30,
+    )
+    ctrf_summary, ctrf_tests = _parse_ctrf_json(str(getattr(ctrf_res, "stdout", "") or ""))
+    if ctrf_summary:
+        meta["ctrf_summary"] = ctrf_summary
+    if ctrf_tests:
+        meta["ctrf_tests"] = ctrf_tests
+
+    if meta.get("verifier_timed_out"):
+        diag = active_sb.run(
+            "echo py=$(which python3 2>/dev/null || echo none) pytest=$(which pytest 2>/dev/null || echo none) "
+            "proxy_set=$( [ -n \"${http_proxy:-}${HTTP_PROXY:-}\" ] && echo yes || echo no )",
+            deadline_s=15,
+        )
+        meta["verifier_env_diag"] = str(getattr(diag, "stdout", "") or "").strip()
+
+    rew_res = active_sb.run(
+        f"printf '__HARBOR_REWARD_TXT__:'; "
+        f"if [ -f {REWARD_TEXT} ]; then cat {REWARD_TEXT}; else echo MISSING; fi; "
+        f"printf '\\n__HARBOR_REWARD_JSON__:'; "
+        f"if [ -f {REWARD_JSON} ]; then cat {REWARD_JSON}; else echo MISSING; fi; echo",
+        deadline_s=30,
+    )
+    return _parse_reward(str(getattr(rew_res, "stdout", "") or ""))
 
 
 def parse_aflock_ndjson(
@@ -455,27 +603,53 @@ def _run_one_real_task(
 
         df_text = (task_dir / "environment" / "Dockerfile").read_text(encoding="utf-8", errors="replace")
         meta["base_image"] = _extract_base_image(df_text)
+        task_cfg = _parse_task_toml(task_toml)
+        environment_image = str(payload.get("environment_image") or "").strip() or task_cfg["docker_image"]
+        verifier_image = str(payload.get("verifier_image") or "").strip()
+        use_separate_verifier = (
+            task_cfg["verifier_env_mode"] == "separate"
+            and (bool(verifier_image) or (task_dir / "tests" / "Dockerfile").is_file())
+        )
+        meta["verifier_env_mode"] = task_cfg["verifier_env_mode"] or "shared"
         lint_ok, lint_issues, lint_rc = _run_harbor_lint(harbor_bin, task_dir)
         meta["lint_ok"] = lint_ok
         meta["lint_rc"] = lint_rc
         meta["lint_issue_count"] = len(lint_issues)
         meta["lint_issues"] = lint_issues[:10]
 
-        # 2. Build real task container image via ctx.sandbox.build()
-        image_tag = f"harbor-real-{_safe_tag_slug(row_id)}:latest"
+        # 2. Pull prebuilt official image OR build verbatim environment/Dockerfile
         t_build = time.monotonic()
-        with ctx.sandbox.workspace(prefix="hb-build-") as ws:
-            shutil.copytree(task_dir / "environment", ws.path, dirs_exist_ok=True)
-            built_tag = ctx.sandbox.build(ws.path, image_tag, lifecycle=ctx.lifecycle)
+        if environment_image:
+            ctx.sandbox.pull(environment_image, lifecycle=ctx.lifecycle)
+            built_tag = environment_image
+            meta["base_image"] = environment_image
+            meta["image_source"] = "prebuilt_pull"
+        else:
+            image_tag = f"harbor-real-{_safe_tag_slug(row_id)}:latest"
+            with ctx.sandbox.workspace(prefix="hb-build-") as ws:
+                shutil.copytree(task_dir / "environment", ws.path, dirs_exist_ok=True)
+                built_tag = ctx.sandbox.build(ws.path, image_tag, lifecycle=ctx.lifecycle)
+            meta["image_source"] = "dockerfile_build"
         meta["build_s"] = round(time.monotonic() - t_build, 3)
         meta["built_image"] = str(built_tag)
-        ctx.reporter.log(f"[harbor_real] {row_id}: built {built_tag} ({meta['base_image']}) in {meta['build_s']}s")
+        ctx.reporter.log(
+            f"[harbor_real] {row_id}: ready {built_tag} ({meta['image_source']}) in {meta['build_s']}s"
+        )
         ctx.lifecycle.heartbeat()
 
         # 3. Start isolated DinD container & stage aflock + CA bundle
         ca_bundle = _worker_ca_bundle()
-        mem_bytes = container_memory_mb * 1024 * 1024 if container_memory_mb > 0 else None
-        cpus = container_cpus if container_cpus > 0 else None
+        eff_mem_mb = min(max(container_memory_mb, task_cfg["memory_mb"] or 0), 8192)
+        eff_cpus = min(max(container_cpus, float(task_cfg["cpus"] or 0)), 4.0)
+        mem_bytes = eff_mem_mb * 1024 * 1024 if eff_mem_mb > 0 else None
+        cpus = eff_cpus if eff_cpus > 0 else None
+        meta["container_memory_mb"] = eff_mem_mb
+        meta["container_cpus"] = eff_cpus
+        artifacts_tar_local = scratch / "artifacts.tar"
+        artifacts_present: list[str] = []
+        artifacts_missing: list[str] = []
+        reward: float | None = None
+        rewards_dict: dict[str, Any] = {}
         with ctx.sandbox.create(
             str(built_tag),
             memory_bytes=mem_bytes,
@@ -495,6 +669,7 @@ def _run_one_real_task(
             ctx.agent.stage_binary(sb, verify=True)
             if ca_bundle is not None:
                 sb.copy_in(ca_bundle, CA_BUNDLE_IN_CONTAINER)
+                sb.run(f"chmod -R a+rX {CA_DATA_DIR}", user="0", deadline_s=30)
             meta["stage_s"] = round(time.monotonic() - t_stage, 3)
 
             # 4. Solve phase: real aflock agent -> built-in DCD DeepSeek
@@ -558,82 +733,126 @@ def _run_one_real_task(
             ws_snap = sb.run(f"ls -la {workdir} 2>&1 | head -n 40", deadline_s=15)
             meta["workspace_after_solve"] = _tail(str(getattr(ws_snap, "stdout", "") or ""), 2000)
 
-            # 5. Verifier phase: copy verbatim tests/* to /tests and grade
-            t_ver = time.monotonic()
-            sb.run(f"rm -f -- {REWARD_TEXT} {REWARD_JSON} && mkdir -p {TESTS_DIR}", user="0", deadline_s=30)
-            sb.copy_in(task_dir / "tests", TESTS_DIR)
-            sb.run(f"chmod +x {TEST_SCRIPT}", user="0", deadline_s=30)
-
-            test_sh_text = (task_dir / "tests" / "test.sh").read_text(encoding="utf-8", errors="replace")
-            has_pytest_outputs = (task_dir / "tests" / "test_outputs.py").is_file()
-            is_uv_boilerplate = (
-                has_pytest_outputs
-                and "astral.sh/uv" in test_sh_text
-                and "uv run pytest /tests/test_outputs.py" in test_sh_text
-            )
-            has_local_pytest = sb.run("which pytest >/dev/null 2>&1", deadline_s=10)
-            if is_uv_boilerplate and _sb_rc(has_local_pytest) != 0 and BUNDLED_PYTEST_TAR.is_file():
-                meta["verifier_mode"] = "offline_pytest_verbatim_tests"
-                sb.copy_in(BUNDLED_PYTEST_TAR, "/tmp/pytest-verifier.tar.gz")
-                ver_cmd = (
-                    f"set -u; "
-                    f"mkdir -p /opt /logs/verifier && "
-                    f"tar -xzf /tmp/pytest-verifier.tar.gz -C /opt && "
-                    f"rm -f /tmp/pytest-verifier.tar.gz && "
-                    f"cd {workdir} && "
-                    f"/opt/py/bin/python3 -m pytest /tests/test_outputs.py -rA > {TEST_STDOUT} 2>&1; "
-                    f"RC=$?; "
-                    f"if [ $RC -eq 0 ]; then echo 1 > {REWARD_TEXT}; else echo 0 > {REWARD_TEXT}; fi; "
-                    f"exit $RC"
+            # 5. Verifier phase: separate container or single-container verbatim test.sh
+            if use_separate_verifier:
+                pack_cmd = _build_artifact_pack_cmd(task_cfg["artifacts"], "/tmp/harbor_artifacts.tar")
+                pack_res = sb.run(pack_cmd, user="0", deadline_s=120, lifecycle=ctx.lifecycle)
+                artifacts_present, artifacts_missing = _parse_artifact_markers(
+                    str(getattr(pack_res, "stdout", "") or "")
                 )
+                meta["artifacts_present"] = artifacts_present
+                meta["artifacts_missing"] = artifacts_missing
+                if artifacts_present:
+                    sb.copy_out("/tmp/harbor_artifacts.tar", artifacts_tar_local)
             else:
-                meta["verifier_mode"] = "test_sh_verbatim"
-                ver_cmd = (
-                    f"cd {workdir} && DEBIAN_FRONTEND=noninteractive bash {TEST_SCRIPT} "
-                    f"> {TEST_STDOUT} 2>&1"
+                t_ver = time.monotonic()
+                sb.run(f"rm -f -- {REWARD_TEXT} {REWARD_JSON} {CTRF_JSON} && mkdir -p {TESTS_DIR}", user="0", deadline_s=30)
+                sb.copy_in(task_dir / "tests", TESTS_DIR)
+                sb.run(f"chmod +x {TEST_SCRIPT}", user="0", deadline_s=30)
+
+                test_sh_text = (task_dir / "tests" / "test.sh").read_text(encoding="utf-8", errors="replace")
+                has_pytest_outputs = (task_dir / "tests" / "test_outputs.py").is_file()
+                is_uv_boilerplate = (
+                    has_pytest_outputs
+                    and "astral.sh/uv" in test_sh_text
+                    and "uv run pytest /tests/test_outputs.py" in test_sh_text
                 )
-            ver_res = sb.run(ver_cmd, user="0", deadline_s=verifier_timeout_s, lifecycle=ctx.lifecycle)
-            meta["verify_s"] = round(time.monotonic() - t_ver, 3)
-            meta["verifier_exit_code"] = _sb_rc(ver_res)
-            meta["verifier_timed_out"] = bool(getattr(ver_res, "timed_out", False))
+                has_local_pytest = sb.run("which pytest >/dev/null 2>&1", deadline_s=10)
+                if is_uv_boilerplate and _sb_rc(has_local_pytest) != 0 and BUNDLED_PYTEST_TAR.is_file():
+                    meta["verifier_mode"] = "offline_pytest_verbatim_tests"
+                    sb.copy_in(BUNDLED_PYTEST_TAR, "/tmp/pytest-verifier.tar.gz")
+                    ver_cmd = (
+                        f"set -u; "
+                        f"mkdir -p /opt /logs/verifier && "
+                        f"tar -xzf /tmp/pytest-verifier.tar.gz -C /opt && "
+                        f"rm -f /tmp/pytest-verifier.tar.gz && "
+                        f"cd {workdir} && "
+                        f"/opt/py/bin/python3 -m pytest /tests/test_outputs.py -rA > {TEST_STDOUT} 2>&1; "
+                        f"RC=$?; "
+                        f"if [ $RC -eq 0 ]; then echo 1 > {REWARD_TEXT}; else echo 0 > {REWARD_TEXT}; fi; "
+                        f"exit $RC"
+                    )
+                else:
+                    meta["verifier_mode"] = "test_sh_verbatim"
+                    ver_cmd = (
+                        f"cd {workdir} && DEBIAN_FRONTEND=noninteractive bash {TEST_SCRIPT} "
+                        f"> {TEST_STDOUT} 2>&1"
+                    )
+                ver_res = sb.run(ver_cmd, user="0", deadline_s=verifier_timeout_s, lifecycle=ctx.lifecycle)
+                meta["verify_s"] = round(time.monotonic() - t_ver, 3)
+                meta["verifier_exit_code"] = _sb_rc(ver_res)
+                meta["verifier_timed_out"] = bool(getattr(ver_res, "timed_out", False))
+                reward, rewards_dict = _collect_verifier_outputs(sb, meta, verifier_timeout_s, log_tail_chars)
 
-            lim = max(500, log_tail_chars)
-            log_res = sb.run(f"tail -c {lim + 1} {TEST_STDOUT} 2>/dev/null || true", deadline_s=30)
-            ver_log = _tail(str(getattr(log_res, "stdout", "") or ""), lim)
-            meta["verifier_log"] = ver_log
-            meta["verifier_summary"] = _extract_pytest_summary(ver_log)
-
-            # Quick diagnostic if boilerplate apt/curl timed out: check python3/pytest/env proxy presence
-            if meta["verifier_timed_out"]:
-                diag = sb.run(
-                    "echo py=$(which python3 2>/dev/null || echo none) pytest=$(which pytest 2>/dev/null || echo none) "
-                    "proxy_set=$( [ -n \"${http_proxy:-}${HTTP_PROXY:-}\" ] && echo yes || echo no )",
-                    deadline_s=15,
-                )
-                meta["verifier_env_diag"] = str(getattr(diag, "stdout", "") or "").strip()
-
-            rew_res = sb.run(
-                f"printf '__HARBOR_REWARD_TXT__:'; "
-                f"if [ -f {REWARD_TEXT} ]; then cat {REWARD_TEXT}; else echo MISSING; fi; "
-                f"printf '\\n__HARBOR_REWARD_JSON__:'; "
-                f"if [ -f {REWARD_JSON} ]; then cat {REWARD_JSON}; else echo MISSING; fi; echo",
-                deadline_s=30,
-            )
-            reward, rewards_dict = _parse_reward(str(getattr(rew_res, "stdout", "") or ""))
-            meta["reward"] = reward
-            meta["rewards"] = rewards_dict
-            meta["status"] = "ok" if reward is not None else "verifier_error"
-            if reward is None:
-                meta["rollout_error"] = (
-                    f"verifier timed out after {verifier_timeout_s}s"
-                    if meta["verifier_timed_out"]
-                    else f"no reward file written (exit={meta['verifier_exit_code']})"
-                )
-
+        if use_separate_verifier:
+            # 5b. Separate-mode verifier: pull official prebuilt image OR build tests/Dockerfile
+            t_ver_build = time.monotonic()
+            if verifier_image:
+                ctx.sandbox.pull(verifier_image, lifecycle=ctx.lifecycle)
+                ver_built_tag = verifier_image
+                meta["verifier_image_source"] = "prebuilt_pull"
+            else:
+                ver_image_tag = f"harbor-real-ver-{_safe_tag_slug(row_id)}:latest"
+                with ctx.sandbox.workspace(prefix="hb-ver-build-") as vws:
+                    shutil.copytree(task_dir / "tests", vws.path, dirs_exist_ok=True)
+                    ver_built_tag = ctx.sandbox.build(vws.path, ver_image_tag, lifecycle=ctx.lifecycle)
+                meta["verifier_image_source"] = "dockerfile_build"
+            meta["verifier_build_s"] = round(time.monotonic() - t_ver_build, 3)
+            meta["verifier_image"] = str(ver_built_tag)
             ctx.reporter.log(
-                f"[harbor_real] {row_id}: verify finished in {meta['verify_s']}s "
-                f"reward={reward} summary={meta['verifier_summary']!r}"
+                f"[harbor_real] {row_id}: verifier ready {ver_built_tag} "
+                f"({meta['verifier_image_source']}) in {meta['verifier_build_s']}s"
             )
+            ctx.lifecycle.heartbeat()
+
+            t_ver = time.monotonic()
+            with ctx.sandbox.create(
+                str(ver_built_tag),
+                memory_bytes=mem_bytes,
+                cpus=cpus,
+                network=True,
+                lifecycle=ctx.lifecycle,
+            ) as ver_sb:
+                ver_sb.run(
+                    f"mkdir -p /logs/verifier /logs/artifacts && chmod 700 /logs/verifier "
+                    f"&& rm -f -- {REWARD_TEXT} {REWARD_JSON} {CTRF_JSON}",
+                    user="0",
+                    deadline_s=30,
+                )
+                if artifacts_tar_local.is_file() and artifacts_tar_local.stat().st_size > 0:
+                    ver_sb.copy_in(artifacts_tar_local, "/tmp/harbor_artifacts.tar")
+                    ext_res = ver_sb.run(
+                        "tar -C / -xf /tmp/harbor_artifacts.tar --no-same-owner --unlink-first "
+                        "&& rm -f /tmp/harbor_artifacts.tar "
+                        "&& if [ -d /app ]; then chmod -R a+rX /app; fi",
+                        user="0",
+                        deadline_s=120,
+                    )
+                    if _sb_rc(ext_res) != 0:
+                        raise RuntimeError(f"artifact extract failed: {_sb_out(ext_res)[:400]}")
+                ver_sb.run(f"chmod +x {TEST_SCRIPT}", user="0", deadline_s=30)
+                meta["verifier_mode"] = "separate_container_test_sh"
+                ver_cmd = f"DEBIAN_FRONTEND=noninteractive bash {TEST_SCRIPT} > {TEST_STDOUT} 2>&1"
+                ver_res = ver_sb.run(ver_cmd, user="0", deadline_s=verifier_timeout_s, lifecycle=ctx.lifecycle)
+                meta["verify_s"] = round(time.monotonic() - t_ver, 3)
+                meta["verifier_exit_code"] = _sb_rc(ver_res)
+                meta["verifier_timed_out"] = bool(getattr(ver_res, "timed_out", False))
+                reward, rewards_dict = _collect_verifier_outputs(ver_sb, meta, verifier_timeout_s, log_tail_chars)
+
+        meta["reward"] = reward
+        meta["rewards"] = rewards_dict
+        meta["status"] = "ok" if reward is not None else "verifier_error"
+        if reward is None:
+            meta["rollout_error"] = (
+                f"verifier timed out after {verifier_timeout_s}s"
+                if meta.get("verifier_timed_out")
+                else f"no reward file written (exit={meta.get('verifier_exit_code')})"
+            )
+
+        ctx.reporter.log(
+            f"[harbor_real] {row_id}: verify finished in {meta.get('verify_s')}s "
+            f"reward={reward} ctrf={meta.get('ctrf_summary')} summary={meta.get('verifier_summary')!r}"
+        )
     except Exception as exc:  # noqa: BLE001
         meta["status"] = "error"
         meta["rollout_error"] = f"{type(exc).__name__}: {str(exc)[:1000]}"
@@ -654,10 +873,10 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
 
     model = str(ctx.inputs.get_config("model", "deepseek-v4.1-flash-1214-main") or "deepseek-v4.1-flash-1214-main")
     mode = str(ctx.inputs.get_config("mode", "cli") or "")
-    agent_timeout_s = max(30, int(ctx.inputs.get_config("agent_timeout_s", 360) or 360))
-    verifier_timeout_s = max(30, int(ctx.inputs.get_config("verifier_timeout_s", 240) or 240))
-    container_memory_mb = max(0, int(ctx.inputs.get_config("container_memory_mb", 4096) or 0))
-    container_cpus = float(str(ctx.inputs.get_config("container_cpus", "2.0") or "2.0"))
+    agent_timeout_s = max(30, int(ctx.inputs.get_config("agent_timeout_s", 600) or 600))
+    verifier_timeout_s = max(30, int(ctx.inputs.get_config("verifier_timeout_s", 300) or 300))
+    container_memory_mb = max(0, int(ctx.inputs.get_config("container_memory_mb", 6144) or 0))
+    container_cpus = float(str(ctx.inputs.get_config("container_cpus", "4.0") or "4.0"))
     keep_trajectory = bool(ctx.inputs.get_config("keep_trajectory", True))
     log_tail_chars = int(ctx.inputs.get_config("log_tail_chars", 8000) or 8000)
     bin_override = str(ctx.inputs.get_config("harbor_bin_override", "") or "")

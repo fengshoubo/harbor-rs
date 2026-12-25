@@ -7,8 +7,12 @@ from pathlib import Path
 
 from dcd_cli.pipe.package.loader import load_pipe_from_dir
 from harbor_rs_aflock_eval.main import (
+    _build_artifact_pack_cmd,
     _extract_pytest_summary,
+    _parse_artifact_markers,
+    _parse_ctrf_json,
     _parse_reward,
+    _parse_task_toml,
     _run_harbor_lint,
     parse_aflock_ndjson,
 )
@@ -63,3 +67,45 @@ def test_reward_and_pytest_summary_parsers() -> None:
     r, d = _parse_reward("__HARBOR_REWARD_TXT__:1\n__HARBOR_REWARD_JSON__:MISSING\n")
     assert r == 1.0 and d["reward"] == 1.0
     assert _extract_pytest_summary("===== 3 passed in 0.12s =====") == "3 passed"
+
+
+def test_tb4_task_toml_and_ctrf_parsers() -> None:
+    toml_text = (
+        'schema_version = "2.0"\n'
+        'artifacts = ["/app/", "/app/out.csv"]\n'
+        '[verifier]\n'
+        'environment_mode = "separate"\n'
+        'timeout_sec = 900.0\n'
+        '[environment]\n'
+        'cpus = 4\n'
+        'memory_mb = 8192\n'
+        'docker_image = "harborframework/terminal-bench:demo-env@sha256:abc"\n'
+    )
+    cfg = _parse_task_toml(toml_text)
+    assert cfg["artifacts"] == ["/app/", "/app/out.csv"]
+    assert cfg["verifier_env_mode"] == "separate"
+    assert cfg["memory_mb"] == 8192
+    assert cfg["cpus"] == 4.0
+    assert cfg["docker_image"] == "harborframework/terminal-bench:demo-env@sha256:abc"
+
+    cmd = _build_artifact_pack_cmd(cfg["artifacts"], "/tmp/harbor_artifacts.tar")
+    assert "tar -C / -cf /tmp/harbor_artifacts.tar" in cmd
+    present, missing = _parse_artifact_markers(
+        "__ARTIFACT_PRESENT__:/app/\n__ARTIFACT_MISSING__:/app/out.csv\n"
+    )
+    assert present == ["/app/"]
+    assert missing == ["/app/out.csv"]
+
+    ctrf = json.dumps({
+        "results": {
+            "summary": {"tests": 3, "passed": 2, "failed": 1, "skipped": 0, "pending": 0, "other": 0},
+            "tests": [
+                {"name": "test_a", "status": "passed"},
+                {"name": "test_b", "status": "passed"},
+                {"name": "test_c", "status": "failed"},
+            ],
+        }
+    })
+    summary, tests = _parse_ctrf_json(ctrf)
+    assert summary == {"tests": 3, "passed": 2, "failed": 1, "skipped": 0, "pending": 0, "other": 0}
+    assert len(tests) == 3 and tests[2] == {"name": "test_c", "status": "failed"}

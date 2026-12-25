@@ -18,7 +18,7 @@ output_fields:
   text: [id, data, info]
 resources:
   num_cpus: 4
-  memory: 8589934592
+  memory: 12884901888
 config:
   - name: model
     type: str
@@ -30,19 +30,19 @@ config:
     label: Built-in aflock harness mode (empty = site default)
   - name: agent_timeout_s
     type: int
-    default: 360
+    default: 600
     label: Wall-clock budget (seconds) for aflock solve phase per task
   - name: verifier_timeout_s
     type: int
-    default: 240
+    default: 300
     label: Wall-clock budget (seconds) for Harbor tests/test.sh grading phase
   - name: container_memory_mb
     type: int
-    default: 4096
+    default: 6144
     label: Memory limit (MiB) for each task DinD container
   - name: container_cpus
     type: str
-    default: "2.0"
+    default: "4.0"
     label: CPU limit for each task DinD container
   - name: keep_trajectory
     type: bool
