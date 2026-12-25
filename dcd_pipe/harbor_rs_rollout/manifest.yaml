@@ -1,0 +1,87 @@
+name: harbor_rs_rollout
+authors: [fengshoubo1@huawei.com]
+description: |
+  Run high-throughput Harbor Rust (harbor-rs) task rollouts and benchmarks
+  inside DCD sandbox worker pods. Talks directly to the pod-local DinD
+  sidecar over TCP loopback (DCD_PIPE_SANDBOX_HOST=tcp://127.0.0.1:2375)
+  with connection pooling, zero docker-compose overhead, automatic base
+  image loading from the versioned runtime Lake raw input, and optional
+  pod-local mock-llm HTTP/2 endpoint for high-turn ATIF-v2.0 stress tests.
+operation: map
+sandbox: true
+network: true
+tags: [harbor, rust, sandbox, rollout, benchmark, dind]
+input_fields:
+  text: [id, data, info]
+output_fields:
+  text: [id, data, info]
+resources:
+  num_cpus: 4
+  memory: 8589934592
+config:
+  - name: env
+    type: select
+    default: docker
+    options: [docker, dcd-sandbox, bwrap, mock, probe]
+    label: Harbor execution backend (docker, dcd-sandbox via ctx.sandbox, bwrap, mock, or probe)
+  - name: agent
+    type: select
+    default: oracle
+    options: [oracle, terminus-2, nop]
+    label: Harbor agent to execute
+  - name: n_concurrent
+    type: int
+    default: 16
+    label: Concurrent trials per worker pod inside harbor-rs
+  - name: docker_image
+    type: str
+    default: harbor-bench:alpine
+    label: Default container image when a task row does not specify one
+  - name: docker_image_tar
+    type: str
+    default: harbor-bench-alpine.tar
+    label: Optional image tarball filename in raw input to load into fresh DinD once per pod
+  - name: turns
+    type: int
+    default: 5
+    label: Max episodes / mock-llm turns for terminus-2
+  - name: llm_http2
+    type: bool
+    default: true
+    label: Use HTTP/2 prior-knowledge (h2c) for terminus-2 mock-llm calls
+  - name: llm_stateful
+    type: bool
+    default: false
+    label: Use O(T) stateful delta protocol (previous_response_id) for high-turn rollouts
+  - name: mock_latency_ms
+    type: int
+    default: 0
+    label: Simulated per-turn latency (ms) on pod-local harbor mock-llm
+  - name: payload_bytes
+    type: int
+    default: 256
+    label: Simulated response payload size (bytes) on pod-local harbor mock-llm
+  - name: disable_internet
+    type: bool
+    default: true
+    label: Set network_mode=none on task containers
+  - name: container_memory_mb
+    type: int
+    default: 64
+    label: Memory reservation (MiB) per dcd-sandbox container (0 = broker default)
+  - name: container_cpus
+    type: str
+    default: "0.25"
+    label: CPU reservation per dcd-sandbox container (empty = broker default)
+  - name: keep_trajectory
+    type: bool
+    default: false
+    label: Embed agent/trajectory.json (ATIF-v2.0) into info.harbor.trajectory
+  - name: raw_input_slot
+    type: str
+    default: ""
+    label: Optional raw input slot overriding the bundled harbor-runtime.tar.gz asset
+  - name: harbor_bin_override
+    type: str
+    default: ""
+    label: Optional local path to harbor binary (used by offline unit tests)

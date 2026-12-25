@@ -7,9 +7,21 @@ use harbor_core::{NetworkMode, NetworkPolicy, TaskEnvironmentConfig, SHARED_DOCK
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use tokio::sync::Mutex;
 use uuid::Uuid;
+
+fn image_pull_locks() -> &'static parking_lot::Mutex<HashMap<String, Arc<Mutex<()>>>> {
+    static LOCKS: OnceLock<parking_lot::Mutex<HashMap<String, Arc<Mutex<()>>>>> = OnceLock::new();
+    LOCKS.get_or_init(|| parking_lot::Mutex::new(HashMap::new()))
+}
+
+fn lock_for_image(image: &str) -> Arc<Mutex<()>> {
+    let mut map = image_pull_locks().lock();
+    map.entry(image.to_string())
+        .or_insert_with(|| Arc::new(Mutex::new(())))
+        .clone()
+}
 
 /// High-density direct Docker/Podman environment using Unix socket Engine API.
 /// Zero `docker compose` dependency; breaks the 28-31 bridge network ceiling.
@@ -100,7 +112,7 @@ impl SandboxEnvironment for DirectDockerEnvironment {
             }
         };
         let cname = format!("harbor-{}", &Uuid::new_v4().simple().to_string()[..12]);
-        let cid = self
+        let cid = match self
             .client
             .create_container(
                 Some(&cname),
@@ -112,7 +124,31 @@ impl SandboxEnvironment for DirectDockerEnvironment {
                 self.task_env.cpus,
                 self.task_env.memory_mb,
             )
-            .await?;
+            .await
+        {
+            Ok(id) => id,
+            Err(e) if e.to_string().contains("HTTP 404") => {
+                // Fresh DinD sidecar (emptyDir /var/lib/docker): pull once per image, then retry.
+                let img_lock = lock_for_image(&self.image);
+                let _guard = img_lock.lock().await;
+                if !self.client.has_image(&self.image).await.unwrap_or(false) {
+                    self.client.pull_image(&self.image).await?;
+                }
+                self.client
+                    .create_container(
+                        Some(&cname),
+                        &self.image,
+                        &["sh", "-c", "sleep infinity"],
+                        &network_mode,
+                        &self.task_env.env,
+                        &self.labels,
+                        self.task_env.cpus,
+                        self.task_env.memory_mb,
+                    )
+                    .await?
+            }
+            Err(e) => return Err(e),
+        };
         self.client.start_container(&cid).await?;
         *self.container_id.lock().await = Some(cid);
         Ok(())

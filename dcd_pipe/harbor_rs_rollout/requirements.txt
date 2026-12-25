@@ -1,0 +1,1 @@
+# Zero external Python dependencies; uses only stdlib + dcd_cli runtime.

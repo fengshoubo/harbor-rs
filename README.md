@@ -1,6 +1,6 @@
 # harbor-rs
 
-[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md) | [Upstream Feature & Test Trees](docs/08-upstream-feature-and-test-tree.md) | [Coverage & Floor Speed](docs/09-coverage-and-floor-speed-report.md) | [10k Real Scale & 136 Corner Cases](docs/10-10k-real-scale-complexity-and-corner-cases.md)
+[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md) | [Upstream Feature & Test Trees](docs/08-upstream-feature-and-test-tree.md) | [Coverage & Floor Speed](docs/09-coverage-and-floor-speed-report.md) | [10k Real Scale & 136 Corner Cases](docs/10-10k-real-scale-complexity-and-corner-cases.md) | [DCD Deployment & DinD Stress Test](docs/11-dcd-deployment-and-stress-test.md)
 
 High-performance Rust rewrite and drop-in accelerator for [`harbor-framework/harbor`](https://github.com/harbor-framework/harbor) (`v0.31.0`, commit `40e9424`).
 
@@ -46,6 +46,18 @@ See [`docs/10-10k-real-scale-complexity-and-corner-cases.md`](docs/10-10k-real-s
 - **128 real Docker OCI containers (`debian:trixie`, `c=64`, 5-turn Mock-LLM)**: **`15.056 s`**, 128/128 `reward=1.0`, `21.1 MB` RSS, `0` errors.
 - **`harbor serve` 10,000-rollout SQLite CTE scaling**: submit in **`0.629 s`**, `GET /jobs?limit=20` `p50=35.3 ms` / `p99=53.5 ms`.
 - **136/136 black-box corner cases passed (`6.73 s`)** across `task.toml`, paths, rewards, `bwrap`/`docker`, LLM/ATIF, lint, CLI guards (caught & fixed empty `HARBOR_API_KEY=""` bypass), REST/SQL-injection/MCP, security & retries.
+
+## 1e. Distributed DCD Deployment & Live `k8s-dind-rsi-general` Stress Test
+
+See [`docs/11-dcd-deployment-and-stress-test.md`](docs/11-dcd-deployment-and-stress-test.md) and [`dcd_pipe/harbor_rs_rollout/`](dcd_pipe/harbor_rs_rollout/):
+
+- **TCP DinD Engine Client**: `DockerClient` supports `tcp://`, `http://`, and `unix://` (`DOCKER_HOST` / `DCD_PIPE_SANDBOX_HOST`), auto-pull on 404, `load_image()`, and `IPAM`-free bridge fallback.
+- **Brokered DinD Pipe (`harbor_rs_rollout v7`)**: Embeds `harbor-rs` + static BusyBox (`7.1 MiB` gitignored asset) inside DCD `sandbox: true` worker pods using `ctx.sandbox.build/run` with explicit `memory_bytes=64 MiB` / `cpus=0.25` (**27×** container density vs broker's 1.72 GiB default).
+- **1,000 real DinD containers** (`16w × 16c`): **`3.595 s`** max worker exec (**`278.2` c/s**, 1,000/1,000 `reward=1.0`, `0` errors).
+- **1,000 real DinD containers** (`32w × 16c`): **`2.455 s`** max worker exec (**`407.4` c/s**, `660.5` c/s summed — `2.03×` scaling, `0` errors).
+- **1,000 real DinD × 20-turn Mock-LLM** (`20,000` turns, `21,000` ATIF steps): **`3.611 s`** max worker exec (**`276.9` c/s**, `5,538` turns/s, `0` errors).
+- **10,000 real DinD containers** (`64w × 16c` = **1,024 parallel**): **`25.357 s`** max worker exec (**`394.4` c/s**, 10,000/10,000 `reward=1.0`, `0` errors).
+- **10,000 × 200-turn stateful `h2c` Mock-LLM** (`env=mock`, `16w × 128c`, **2,000,000 HTTP/2 turns**): **`3.252 s`** max worker exec (**`614,949 QPS`**, `3,074.8` r/s, 10,000/10,000 `reward=1.0`, `0` errors).
 
 ## 2. Synthetic Control-Plane & CLI Micro-Benchmarks
 

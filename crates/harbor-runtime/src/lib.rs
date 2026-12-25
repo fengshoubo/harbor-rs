@@ -5,7 +5,7 @@ pub mod mock;
 pub mod registry;
 
 pub use bwrap_env::BubblewrapEnvironment;
-pub use docker_client::DockerClient;
+pub use docker_client::{DockerClient, DockerEndpoint};
 pub use docker_env::DirectDockerEnvironment;
 pub use mock::MockEnvironment;
 pub use registry::{environment_options_schema, list_environments};
