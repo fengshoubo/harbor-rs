@@ -1,6 +1,6 @@
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
-use bytes::Bytes;
+use bytes::{BufMut, Bytes, BytesMut};
 use harbor_core::atif::{AtifAgent, AtifStep, ATIF_V2_FILENAME};
 use harbor_core::{AgentContext, AGENT_NAMES, HARBOR_VERSION};
 use harbor_runtime::SandboxEnvironment;
@@ -37,7 +37,8 @@ pub fn agent_options_schema(name: &str) -> Option<Value> {
                 "temperature": { "type": "number", "default": 0.7 },
                 "api_base": { "type": "string", "description": "Optional OpenAI-compatible base URL" },
                 "http2": { "type": "boolean", "default": false, "description": "Use HTTP/2 prior-knowledge (h2c) sharded connection pool" },
-                "max_context_messages": { "type": "integer", "default": 0, "description": "Sliding window message limit (0 = full history)" }
+                "max_context_messages": { "type": "integer", "default": 0, "description": "Sliding window message limit (0 = full history)" },
+                "stateful": { "type": "boolean", "default": false, "description": "Use O(T) previous_response_id delta protocol when supported by the endpoint" }
             },
             "additionalProperties": false
         })),
@@ -210,6 +211,8 @@ pub fn shared_llm_h2_client() -> &'static reqwest::Client {
 #[derive(Debug, Deserialize)]
 struct ChatCompletionResp {
     #[serde(default)]
+    id: Option<String>,
+    #[serde(default)]
     choices: Vec<ChatChoice>,
     #[serde(default)]
     usage: Option<ChatUsage>,
@@ -246,6 +249,14 @@ struct BorrowedChatReq<'a> {
     model: &'a str,
     temperature: f32,
     messages: Vec<BorrowedMsg<'a>>,
+}
+
+#[derive(Serialize)]
+struct StatefulChatReq<'a> {
+    model: &'a str,
+    temperature: f32,
+    previous_response_id: &'a str,
+    messages: [BorrowedMsg<'a>; 1],
 }
 
 #[inline]
@@ -329,6 +340,7 @@ pub struct Terminus2Agent {
     max_episodes: usize,
     use_http2: bool,
     max_context_messages: usize,
+    stateful: bool,
 }
 
 impl Terminus2Agent {
@@ -349,6 +361,26 @@ impl Terminus2Agent {
         use_http2: bool,
         max_context_messages: usize,
     ) -> Self {
+        Self::new_full(
+            name,
+            model_name,
+            api_base,
+            max_episodes,
+            use_http2,
+            max_context_messages,
+            false,
+        )
+    }
+
+    pub fn new_full(
+        name: impl Into<String>,
+        model_name: Option<String>,
+        api_base: Option<String>,
+        max_episodes: usize,
+        use_http2: bool,
+        max_context_messages: usize,
+        stateful: bool,
+    ) -> Self {
         Self {
             agent_name: name.into(),
             model_name,
@@ -356,6 +388,7 @@ impl Terminus2Agent {
             max_episodes: max_episodes.max(1),
             use_http2,
             max_context_messages,
+            stateful,
         }
     }
 
@@ -389,16 +422,23 @@ impl Terminus2Agent {
         let url = format!("{base}/chat/completions");
         let auth_header = format!("Bearer {api_key}");
 
-        // Full-history incremental JSON buffer (O(T) CPU, zero Value cloning)
-        // vs windowed context VecDeque (when max_context_messages > 0).
-        let use_window = self.max_context_messages > 0;
-        let mut req_buf: Vec<u8> = Vec::with_capacity(if use_window { 4096 } else { 8192 });
+        // 3 protocol modes:
+        //   1) stateful (previous_response_id delta): O(T) CPU, wire bytes, and RAM
+        //   2) windowed (max_context_messages > 0): bounded O(W) per turn
+        //   3) full-history incremental JSON buffer: O(T) CPU, full OpenAI wire compatibility
+        let use_stateful = self.stateful;
+        let use_window = !use_stateful && self.max_context_messages > 0;
+        let mut req_buf: Vec<u8> =
+            Vec::with_capacity(if use_stateful || use_window { 0 } else { 8192 });
+        let mut tx_buf = BytesMut::with_capacity(if use_stateful || use_window { 4096 } else { 0 });
         let mut window_msgs: VecDeque<(String, String)> = if use_window {
             VecDeque::with_capacity(self.max_context_messages + 2)
         } else {
             VecDeque::new()
         };
-        if !use_window {
+        let mut prev_response_id: Option<String> = None;
+        let mut last_user_obs = String::new();
+        if !use_stateful && !use_window {
             req_buf.extend_from_slice(b"{\"model\":");
             serde_json::to_writer(&mut req_buf, model_id)?;
             req_buf.extend_from_slice(
@@ -445,8 +485,38 @@ impl Terminus2Agent {
         let mut msg_buf: String = String::with_capacity(256);
 
         for ep in 0..self.max_episodes {
-            let body_bytes: Bytes = if use_window {
-                req_buf.clear();
+            let body_bytes: Bytes = if use_stateful {
+                let mut w = (&mut tx_buf).writer();
+                if let Some(ref prev_id) = prev_response_id {
+                    let req = StatefulChatReq {
+                        model: model_id,
+                        temperature: 0.0,
+                        previous_response_id: prev_id.as_str(),
+                        messages: [BorrowedMsg {
+                            role: "user",
+                            content: last_user_obs.as_str(),
+                        }],
+                    };
+                    serde_json::to_writer(&mut w, &req)?;
+                } else {
+                    let req = BorrowedChatReq {
+                        model: model_id,
+                        temperature: 0.0,
+                        messages: vec![
+                            BorrowedMsg {
+                                role: "system",
+                                content: SYSTEM_PROMPT,
+                            },
+                            BorrowedMsg {
+                                role: "user",
+                                content: instruction,
+                            },
+                        ],
+                    };
+                    serde_json::to_writer(&mut w, &req)?;
+                }
+                tx_buf.split().freeze()
+            } else if use_window {
                 let mut msgs = Vec::with_capacity(2 + window_msgs.len());
                 msgs.push(BorrowedMsg {
                     role: "system",
@@ -467,8 +537,8 @@ impl Terminus2Agent {
                     temperature: 0.0,
                     messages: msgs,
                 };
-                serde_json::to_writer(&mut req_buf, &req)?;
-                Bytes::copy_from_slice(&req_buf)
+                serde_json::to_writer((&mut tx_buf).writer(), &req)?;
+                tx_buf.split().freeze()
             } else {
                 req_buf.extend_from_slice(b"]}");
                 let b = Bytes::copy_from_slice(&req_buf);
@@ -492,6 +562,9 @@ impl Terminus2Agent {
             }
             let resp_bytes = resp.bytes().await?;
             let body: ChatCompletionResp = serde_json::from_slice(&resp_bytes)?;
+            if use_stateful {
+                prev_response_id = body.id.clone();
+            }
             let (pt, ct) = body
                 .usage
                 .as_ref()
@@ -575,7 +648,10 @@ impl Terminus2Agent {
             obs_buf.extend_from_slice(b"Command output:\n");
             let _ = serde_json::to_writer(&mut obs_buf, &observations);
             let user_obs = std::str::from_utf8(&obs_buf).unwrap_or("Command output:\n[]");
-            if use_window {
+            if use_stateful {
+                last_user_obs.clear();
+                last_user_obs.push_str(user_obs);
+            } else if use_window {
                 window_msgs.push_back(("assistant".to_string(), content.to_string()));
                 window_msgs.push_back(("user".to_string(), user_obs.to_string()));
                 while window_msgs.len() > self.max_context_messages {
@@ -707,13 +783,18 @@ pub fn create_agent_with_kwargs(
                 .and_then(|k| k.get("max_context_messages"))
                 .and_then(|v| v.as_u64())
                 .unwrap_or(0) as usize;
-            Box::new(Terminus2Agent::new_with_opts(
+            let stateful = kwargs
+                .and_then(|k| k.get("stateful"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            Box::new(Terminus2Agent::new_full(
                 name,
                 model_name,
                 api_base,
                 max_episodes,
                 use_http2,
                 max_context_messages,
+                stateful,
             ))
         }
         other => Box::new(GenericAgent::new(other, model_name)),

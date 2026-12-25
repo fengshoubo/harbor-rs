@@ -65,6 +65,16 @@ fn test_pass_at_k_exact_formula_and_boundaries() {
     assert_eq!(eligible_k_values(2), vec![2]);
     assert_eq!(eligible_k_values(10), vec![2, 4, 5, 8, 10]);
     assert_eq!(eligible_k_values(25), vec![2, 4, 5, 8, 10, 15, 16, 20, 25]);
+    // Verify O(max(ks)) incremental series matches scalar formula exactly
+    let ks = vec![2, 4, 5, 8, 10];
+    let series = harbor_core::metrics::pass_at_k_series(12, 3, &ks);
+    for (k, val) in series {
+        assert!((val - pass_at_k_for_task(12, 3, k)).abs() < 1e-12);
+    }
+    let series_high = harbor_core::metrics::pass_at_k_series(5, 4, &[1, 2, 5]);
+    assert!((series_high[0].1 - 0.8).abs() < 1e-12);
+    assert!((series_high[1].1 - 1.0).abs() < 1e-12);
+    assert!((series_high[2].1 - 1.0).abs() < 1e-12);
 }
 
 #[test]

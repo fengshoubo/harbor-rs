@@ -13,6 +13,25 @@ pub fn pass_at_k_for_task(n: usize, c: usize, k: usize) -> f64 {
     1.0 - product
 }
 
+/// Compute pass@k for all sorted `ks` in a single O(max(ks)) incremental pass (eliminates O(m^2)).
+pub fn pass_at_k_series(n: usize, c: usize, ks: &[usize]) -> Vec<(usize, f64)> {
+    let mut out = Vec::with_capacity(ks.len());
+    let mut product = 1.0_f64;
+    let mut idx = 0usize;
+    for &k in ks {
+        if n < c || n - c < k {
+            out.push((k, 1.0));
+            continue;
+        }
+        while idx < k {
+            product *= (n - c - idx) as f64 / (n - idx) as f64;
+            idx += 1;
+        }
+        out.push((k, 1.0 - product));
+    }
+    out
+}
+
 /// Exact eligible k schedule matching upstream: powers of 2 (2, 4, 8...) + multiples of 5 (5, 10, 15...).
 pub fn eligible_k_values(max_k: usize) -> Vec<usize> {
     let mut set = BTreeSet::new();
@@ -74,16 +93,15 @@ pub fn compute_pass_at_k_by_evals(
             continue;
         }
         let n_tasks = task_successes.len() as f64;
-        let mut map = BTreeMap::new();
-        for k in ks {
-            let sum: f64 = task_successes
-                .values()
-                .map(|succ| {
-                    let c: usize = succ.iter().sum();
-                    pass_at_k_for_task(succ.len(), c, k)
-                })
-                .sum();
-            map.insert(k, sum / n_tasks);
+        let mut map: BTreeMap<usize, f64> = ks.iter().map(|&k| (k, 0.0)).collect();
+        for succ in task_successes.values() {
+            let c: usize = succ.iter().sum();
+            for (k, v) in pass_at_k_series(succ.len(), c, &ks) {
+                *map.get_mut(&k).unwrap() += v;
+            }
+        }
+        for v in map.values_mut() {
+            *v /= n_tasks;
         }
         out.insert(eval_key, map);
     }

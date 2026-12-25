@@ -7,14 +7,17 @@ use anyhow::{anyhow, Result};
 use chrono::Utc;
 use dashmap::DashMap;
 use harbor_agents::create_agent_with_kwargs;
-use harbor_core::metrics::{compute_pass_at_k_by_evals, mean};
+use harbor_core::metrics::{compute_pass_at_k_by_evals, eligible_k_values, mean, pass_at_k_series};
 use harbor_core::security::compute_dir_digest;
 use harbor_core::{
     AgentInfo, EvalStats, ExceptionInfo, JobConfig, JobLock, JobResult, JobStats, ModelInfo,
     RetryConfig, TaskConfig, TaskLockEntry, TimingInfo, TrialConfig, TrialResult, VerifierResult,
     HARBOR_VERSION, LOCK_FILENAME,
 };
-use harbor_runtime::{DirectDockerEnvironment, DockerClient, MockEnvironment, SandboxEnvironment};
+use harbor_runtime::{
+    BubblewrapEnvironment, DirectDockerEnvironment, DockerClient, MockEnvironment,
+    SandboxEnvironment,
+};
 use harbor_verifier::run_verifier;
 use lru::LruCache;
 use rayon::prelude::*;
@@ -110,6 +113,7 @@ pub enum EnvironmentBackend {
         client: DockerClient,
         shared_network: String,
     },
+    Bwrap,
     Mock(Arc<MockEnvironment>),
 }
 
@@ -132,6 +136,9 @@ impl EnvironmentBackend {
                 )
                 .with_shared_network(shared_network.clone()),
             ),
+            EnvironmentBackend::Bwrap => {
+                Box::new(BubblewrapEnvironment::new(task_env.clone(), session_id))
+            }
             EnvironmentBackend::Mock(m) => Box::new(MockEnvironment {
                 start_delay: m.start_delay,
                 exec_delay: m.exec_delay,
@@ -467,8 +474,171 @@ impl TrialQueue {
             .collect()
     }
 
+    /// Execute all trials with bounded O(n_concurrent) memory by passing each finished
+    /// `TrialResult` directly to `on_complete` and dropping it immediately.
+    pub async fn run_batch_streaming<F>(
+        &self,
+        configs: Vec<TrialConfig>,
+        mut on_complete: F,
+    ) -> Result<()>
+    where
+        F: FnMut(TrialResult),
+    {
+        let total = configs.len();
+        let mut agent_sems = Vec::with_capacity(total);
+        for c in &configs {
+            agent_sems.push(self.inner.validate_agent_pool(c)?);
+        }
+
+        let mut set: JoinSet<Result<TrialResult>> = JoinSet::new();
+        let max_in_flight = self.inner.n_concurrent;
+
+        for (cfg, agent_sem) in configs.into_iter().zip(agent_sems) {
+            let permit = self.inner.global_sem.clone().acquire_owned().await?;
+            let inner = self.inner.clone();
+            set.spawn(async move { inner.run_trial_with_permit(cfg, agent_sem, permit).await });
+            while set.len() >= max_in_flight {
+                if let Some(joined) = set.join_next().await {
+                    on_complete(joined??);
+                }
+            }
+        }
+
+        while let Some(joined) = set.join_next().await {
+            on_complete(joined??);
+        }
+        Ok(())
+    }
+
     pub fn n_concurrent(&self) -> usize {
         self.inner.n_concurrent
+    }
+}
+
+#[derive(Default)]
+struct EvalAcc {
+    n_trials: usize,
+    n_errors: usize,
+    reward_sums: BTreeMap<String, f64>,
+    reward_counts: BTreeMap<String, usize>,
+    exc_stats: BTreeMap<String, Vec<String>>,
+    pass_aborted: bool,
+    task_counts: HashMap<String, (usize, usize)>, // (n, c)
+}
+
+/// O(1)-per-trial streaming aggregator eliminating O(N * sizeof(TrialResult)) RAM retention.
+pub struct StreamingJobAggregator {
+    job_id: Uuid,
+    started_at: chrono::DateTime<Utc>,
+    n_total: usize,
+    n_errors: usize,
+    evals: BTreeMap<String, EvalAcc>,
+}
+
+impl StreamingJobAggregator {
+    pub fn new(job_id: Uuid, started_at: chrono::DateTime<Utc>) -> Self {
+        Self {
+            job_id,
+            started_at,
+            n_total: 0,
+            n_errors: 0,
+            evals: BTreeMap::new(),
+        }
+    }
+
+    pub fn record(&mut self, t: TrialResult) {
+        self.n_total += 1;
+        let key = t.evals_key();
+        let acc = self.evals.entry(key).or_default();
+        acc.n_trials += 1;
+        if let Some(e) = t.exception_info {
+            self.n_errors += 1;
+            acc.n_errors += 1;
+            acc.exc_stats
+                .entry(e.exception_type)
+                .or_default()
+                .push(t.trial_name);
+        }
+        if let Some(VerifierResult {
+            rewards: Some(rmap),
+        }) = t.verifier_result
+        {
+            if t.reward_valid && !acc.pass_aborted {
+                if rmap.len() == 1 {
+                    let val = *rmap.values().next().unwrap();
+                    if val == 0.0 || val == 1.0 {
+                        let entry = acc.task_counts.entry(t.task_name).or_insert((0, 0));
+                        entry.0 += 1;
+                        entry.1 += val as usize;
+                    } else {
+                        acc.pass_aborted = true;
+                    }
+                } else {
+                    acc.pass_aborted = true;
+                }
+            }
+            for (rk, rv) in rmap {
+                *acc.reward_sums.entry(rk.clone()).or_insert(0.0) += rv;
+                *acc.reward_counts.entry(rk).or_insert(0) += 1;
+            }
+        }
+    }
+
+    pub fn finish(self) -> JobResult {
+        let mut evals_out = BTreeMap::new();
+        for (key, acc) in self.evals {
+            let mut metric_map = BTreeMap::new();
+            for (rk, sum) in acc.reward_sums {
+                let cnt = acc.reward_counts.get(&rk).copied().unwrap_or(0);
+                if cnt > 0 {
+                    metric_map.insert(format!("mean_{rk}"), sum / cnt as f64);
+                }
+            }
+            let mut pass_at_k = BTreeMap::new();
+            if !acc.pass_aborted && !acc.task_counts.is_empty() {
+                let min_n = acc.task_counts.values().map(|&(n, _)| n).min().unwrap_or(0);
+                let ks = eligible_k_values(min_n);
+                if !ks.is_empty() {
+                    let n_tasks = acc.task_counts.len() as f64;
+                    for &k in &ks {
+                        pass_at_k.insert(k, 0.0);
+                    }
+                    for &(n, c) in acc.task_counts.values() {
+                        for (k, v) in pass_at_k_series(n, c, &ks) {
+                            *pass_at_k.get_mut(&k).unwrap() += v;
+                        }
+                    }
+                    for v in pass_at_k.values_mut() {
+                        *v /= n_tasks;
+                    }
+                }
+            }
+            evals_out.insert(
+                key,
+                EvalStats {
+                    n_trials: acc.n_trials,
+                    n_errors: acc.n_errors,
+                    metrics: if metric_map.is_empty() {
+                        vec![]
+                    } else {
+                        vec![metric_map]
+                    },
+                    pass_at_k,
+                    exception_stats: acc.exc_stats,
+                },
+            );
+        }
+        JobResult {
+            id: self.job_id,
+            started_at: self.started_at,
+            finished_at: Some(Utc::now()),
+            n_total_trials: self.n_total,
+            stats: JobStats {
+                n_trials: self.n_total,
+                n_errors: self.n_errors,
+                evals: evals_out,
+            },
+        }
     }
 }
 
@@ -597,18 +767,23 @@ pub async fn run_job(
         environment_type: config.environment.env_type.clone(),
         tasks: lock_tasks,
     };
-    std::fs::write(
-        job_dir.join(LOCK_FILENAME),
-        serde_json::to_string_pretty(&lock)?,
-    )?;
+    let lock_bytes = if lock.n_trials > 2000 {
+        serde_json::to_vec(&lock)?
+    } else {
+        serde_json::to_vec_pretty(&lock)?
+    };
+    let lock_path = job_dir.join(LOCK_FILENAME);
+    tokio::task::spawn_blocking(move || std::fs::write(lock_path, lock_bytes)).await??;
 
     let queue = TrialQueue::new(config.n_concurrent_trials, config.retry.clone(), backend);
-    let results = queue.run_batch(trial_configs).await?;
-    let job_result = aggregate_job_result(job_id, started_at, &results);
-    std::fs::write(
-        job_dir.join("result.json"),
-        serde_json::to_string_pretty(&job_result)?,
-    )?;
+    let mut agg = StreamingJobAggregator::new(job_id, started_at);
+    queue
+        .run_batch_streaming(trial_configs, |tr| agg.record(tr))
+        .await?;
+    let job_result = agg.finish();
+    let res_bytes = serde_json::to_vec_pretty(&job_result)?;
+    let res_path = job_dir.join("result.json");
+    tokio::task::spawn_blocking(move || std::fs::write(res_path, res_bytes)).await??;
     Ok((job_dir, job_result))
 }
 

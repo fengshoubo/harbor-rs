@@ -259,3 +259,49 @@ async fn test_docker_client_and_env_against_mock_unix_socket() {
 
     handle.abort();
 }
+
+#[tokio::test]
+async fn test_bwrap_sandbox_isolation_and_lifecycle() {
+    use harbor_runtime::BubblewrapEnvironment;
+
+    let env = BubblewrapEnvironment::new(
+        TaskEnvironmentConfig {
+            network_mode: Some(NetworkMode::NoNetwork),
+            ..Default::default()
+        },
+        "sess-bw".into(),
+    );
+    assert_eq!(env.env_type(), "bwrap");
+    assert!(env.exec("echo nope", None, None, None).await.is_err());
+
+    env.start(false).await.unwrap();
+    let res = env
+        .exec("echo ok > /app/hello.txt && echo $$", None, None, Some(5.0))
+        .await
+        .unwrap();
+    assert_eq!(res.return_code, 0);
+    assert_eq!(res.stdout.trim(), "2"); // unshared PID namespace
+
+    let tmp = tempfile::tempdir().unwrap();
+    let sh = tmp.path().join("run.sh");
+    std::fs::write(&sh, "#!/bin/sh\ncat /app/hello.txt\n").unwrap();
+    env.upload_file(&sh, "/tests/run.sh").await.unwrap();
+    let run_res = env
+        .exec("/tests/run.sh", None, None, Some(5.0))
+        .await
+        .unwrap();
+    assert_eq!(run_res.stdout.trim(), "ok");
+
+    // Path traversal rejected
+    assert!(env.upload_file(&sh, "../escape.sh").await.is_err());
+
+    // Download file & dir
+    let dl = tmp.path().join("hello.txt");
+    env.download_file("/app/hello.txt", &dl).await.unwrap();
+    assert_eq!(std::fs::read_to_string(&dl).unwrap().trim(), "ok");
+
+    // Timeout enforcement
+    assert!(env.exec("sleep 5", None, None, Some(0.15)).await.is_err());
+
+    env.stop(true).await.unwrap();
+}

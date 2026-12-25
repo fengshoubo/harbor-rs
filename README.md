@@ -1,6 +1,6 @@
 # harbor-rs
 
-[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md) | [Upstream Feature & Test Trees](docs/08-upstream-feature-and-test-tree.md) | [Coverage & Floor Speed](docs/09-coverage-and-floor-speed-report.md)
+[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md) | [Upstream Feature & Test Trees](docs/08-upstream-feature-and-test-tree.md) | [Coverage & Floor Speed](docs/09-coverage-and-floor-speed-report.md) | [10k Real Scale & 136 Corner Cases](docs/10-10k-real-scale-complexity-and-corner-cases.md)
 
 High-performance Rust rewrite and drop-in accelerator for [`harbor-framework/harbor`](https://github.com/harbor-framework/harbor) (`v0.31.0`, commit `40e9424`).
 
@@ -35,6 +35,17 @@ Multi-core `JoinSet` scheduling, zero-clone incremental JSON/ATIF buffers, and 6
 - **Upstream inventory**: [`docs/08-upstream-feature-and-test-tree.md`](docs/08-upstream-feature-and-test-tree.md) (`479` `.py` files, `29` subsystems, `643` test files, `11,125` `test_*` functions / `16,492` pytest cases).
 - **Rust tests & LLVM coverage**: [`docs/09-coverage-and-floor-speed-report.md`](docs/09-coverage-and-floor-speed-report.md) — **29/29** release Rust tests, **9/9** compat + PyO3 tests, **695/697** upstream core parity tests, **87.50% line / 88.35% function** real LLVM source-based coverage (5 modules at 100%).
 - **Lowest-bound floors**: parallel `rayon` PyO3 `TrialResult` parse **864k–1.18M items/s** (**38.9×–53.2×** vs Pydantic), `1,376`-task parallel lint **60,225 tasks/s** (`22.8 ms`), `harbor serve` `bulk-500` submit **`22.11 ms`**, `200t h2c ctx20` peak **`185,728 QPS`**.
+
+## 1d. 10,000 Real Tasks, `bwrap` Sandbox, `--llm-stateful` $O(T)$ & 136 Black-Box Corner Cases
+
+See [`docs/10-10k-real-scale-complexity-and-corner-cases.md`](docs/10-10k-real-scale-complexity-and-corner-cases.md):
+
+- **10,000 distinct tasks × real `bwrap` Linux namespace sandbox (`oracle`, `c=128`)**: **`49.0 s`** (`204.1` tasks/s, `60.0 MB` RSS, `0` errors).
+- **10,000 distinct tasks × 5-turn HTTP Mock-LLM `h2c` × real `bwrap` (`terminus-2`, `c=128`)**: **`117.6 s`** (`50,000` HTTP calls, `79.5 MB` RSS, `0` errors).
+- **10,000 tasks × 200 turns `--llm-stateful` `h2c` (`c=4,000`, 2,000,000 HTTP calls!)**: **`5.784 s` (`345,752 QPS`, `1,728.8` r/s, `1.30 GB` RSS, `207` FDs, `0` errors)** — **104.6× faster** than baseline!
+- **128 real Docker OCI containers (`debian:trixie`, `c=64`, 5-turn Mock-LLM)**: **`15.056 s`**, 128/128 `reward=1.0`, `21.1 MB` RSS, `0` errors.
+- **`harbor serve` 10,000-rollout SQLite CTE scaling**: submit in **`0.629 s`**, `GET /jobs?limit=20` `p50=35.3 ms` / `p99=53.5 ms`.
+- **136/136 black-box corner cases passed (`6.73 s`)** across `task.toml`, paths, rewards, `bwrap`/`docker`, LLM/ATIF, lint, CLI guards (caught & fixed empty `HARBOR_API_KEY=""` bypass), REST/SQL-injection/MCP, security & retries.
 
 ## 2. Synthetic Control-Plane & CLI Micro-Benchmarks
 

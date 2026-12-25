@@ -1,8 +1,10 @@
+pub mod bwrap_env;
 pub mod docker_client;
 pub mod docker_env;
 pub mod mock;
 pub mod registry;
 
+pub use bwrap_env::BubblewrapEnvironment;
 pub use docker_client::DockerClient;
 pub use docker_env::DirectDockerEnvironment;
 pub use mock::MockEnvironment;

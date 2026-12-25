@@ -581,7 +581,7 @@ impl ServerStore {
 
     pub fn get_job(&self, id: Uuid) -> Result<Option<JobRow>> {
         let conn = self.reader();
-        let mut stmt = conn.prepare(
+        let mut stmt = conn.prepare_cached(
             "SELECT j.id, j.name, j.state, j.config, j.lock_uri, j.session_id,
                     j.created_at, j.updated_at, j.started_at, j.finished_at,
                     COUNT(r.id),
@@ -606,8 +606,17 @@ impl ServerStore {
 
     pub fn list_jobs(&self, limit: usize) -> Result<Vec<JobRow>> {
         let conn = self.reader();
-        let mut stmt = conn.prepare(
-            "SELECT j.id, j.name, j.state, j.config, j.lock_uri, j.session_id,
+        // Select top N jobs FIRST before joining rollouts so listing stays O(limit * rollouts_per_job)
+        // instead of scanning all historical rollouts across the entire table.
+        let mut stmt = conn.prepare_cached(
+            "WITH top_jobs AS (
+                 SELECT seq, id, name, state, config, lock_uri, session_id,
+                        created_at, updated_at, started_at, finished_at
+                 FROM internal_job
+                 ORDER BY created_at DESC, seq DESC
+                 LIMIT ?1
+             )
+             SELECT j.id, j.name, j.state, j.config, j.lock_uri, j.session_id,
                     j.created_at, j.updated_at, j.started_at, j.finished_at,
                     COUNT(r.id),
                     SUM(CASE WHEN r.state='queued' THEN 1 ELSE 0 END),
@@ -616,11 +625,10 @@ impl ServerStore {
                     SUM(CASE WHEN r.state='cancelling' THEN 1 ELSE 0 END),
                     SUM(CASE WHEN r.state='cancelled' THEN 1 ELSE 0 END),
                     SUM(CASE WHEN r.state='finished' THEN 1 ELSE 0 END)
-             FROM internal_job j
+             FROM top_jobs j
              LEFT JOIN internal_rollout r ON r.job_id = j.id
              GROUP BY j.id
-             ORDER BY j.created_at DESC, j.seq DESC
-             LIMIT ?1",
+             ORDER BY j.created_at DESC, j.seq DESC",
         )?;
         let mut out = Vec::new();
         let mut rows = stmt.query(params![limit as i64])?;
@@ -632,7 +640,7 @@ impl ServerStore {
 
     pub fn get_rollout(&self, id: Uuid) -> Result<Option<RolloutRow>> {
         let conn = self.reader();
-        let mut stmt = conn.prepare(
+        let mut stmt = conn.prepare_cached(
             "SELECT id, job_id, name, state, task_name, task_digest, task_source,
                     agent_name, agent_version, model_name, model_provider, environment_type,
                     created_at, updated_at, started_at, finished_at, retry_index, phase, error_type
@@ -650,7 +658,7 @@ impl ServerStore {
         let conn = self.reader();
         let mut out = Vec::new();
         if let Some(jid) = job_id {
-            let mut stmt = conn.prepare(
+            let mut stmt = conn.prepare_cached(
                 "SELECT id, job_id, name, state, task_name, task_digest, task_source,
                         agent_name, agent_version, model_name, model_provider, environment_type,
                         created_at, updated_at, started_at, finished_at, retry_index, phase, error_type
@@ -661,7 +669,7 @@ impl ServerStore {
                 out.push(row_to_rollout(r)?);
             }
         } else {
-            let mut stmt = conn.prepare(
+            let mut stmt = conn.prepare_cached(
                 "SELECT id, job_id, name, state, task_name, task_digest, task_source,
                         agent_name, agent_version, model_name, model_provider, environment_type,
                         created_at, updated_at, started_at, finished_at, retry_index, phase, error_type

@@ -110,12 +110,22 @@ async fn spawn_http_llm(mode: &'static str, turns: usize) -> (String, tokio::tas
                         let parsed: serde_json::Value =
                             serde_json::from_slice(&buf[header_end..header_end + content_len])
                                 .unwrap();
-                        let asst_turns = parsed["messages"]
-                            .as_array()
-                            .unwrap()
-                            .iter()
-                            .filter(|m| m["role"].as_str() == Some("assistant"))
-                            .count();
+                        let asst_turns = if let Some(prev) = parsed["previous_response_id"].as_str()
+                        {
+                            // Stateful delta mode sends only 1 user message after turn 0
+                            assert_eq!(parsed["messages"].as_array().unwrap().len(), 1);
+                            prev.strip_prefix("resp-")
+                                .unwrap()
+                                .parse::<usize>()
+                                .unwrap()
+                        } else {
+                            parsed["messages"]
+                                .as_array()
+                                .unwrap()
+                                .iter()
+                                .filter(|m| m["role"].as_str() == Some("assistant"))
+                                .count()
+                        };
                         let done = asst_turns + 1 >= turns;
                         let inner = json!({
                             "analysis": format!("turn {}", asst_turns + 1),
@@ -124,6 +134,7 @@ async fn spawn_http_llm(mode: &'static str, turns: usize) -> (String, tokio::tas
                             "task_complete": done
                         });
                         json!({
+                            "id": format!("resp-{}", asst_turns + 1),
                             "choices": [{"message": {"role": "assistant", "content": inner.to_string()}}],
                             "usage": {"prompt_tokens": 100, "completion_tokens": 25}
                         })
@@ -259,7 +270,26 @@ async fn test_terminus2_full_window_badjson_and_http_error() {
     assert_eq!(ctx_b.n_input_tokens, Some(10));
     h3.abort();
 
-    // 4) Non-200 HTTP error propagates cleanly
+    // 4) Stateful O(T) delta mode (previous_response_id)
+    let (url_s, h_s) = spawn_http_llm("ok", 6).await;
+    let ag_s = Terminus2Agent::new_full(
+        "terminus-2",
+        Some("mock/t2".into()),
+        Some(url_s),
+        10,
+        false,
+        0,
+        true,
+    );
+    let tmp_s = tempfile::tempdir().unwrap();
+    let ctx_s = ag_s
+        .run_in_trial("Stateful", &env, tmp_s.path(), tmp_s.path(), "sess-state")
+        .await
+        .unwrap();
+    assert_eq!(ctx_s.n_input_tokens, Some(600));
+    h_s.abort();
+
+    // 5) Non-200 HTTP error propagates cleanly
     let (url_e, h4) = spawn_http_llm("error500", 3).await;
     let ag_e = Terminus2Agent::new("terminus-2", Some("m".into()), Some(url_e), 3);
     assert!(ag_e.run("Err 500", &env, tmp.path()).await.is_err());

@@ -1,6 +1,6 @@
 # harbor-rs
 
-[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 轮高并发瓶颈分析与优化](docs/07-200turn-bottleneck-and-optimization.md) | [上游功能树与测试案例树](docs/08-upstream-feature-and-test-tree.md) | [覆盖率与最低下界速度报告](docs/09-coverage-and-floor-speed-report.md)
+[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 轮高并发瓶颈分析与优化](docs/07-200turn-bottleneck-and-optimization.md) | [上游功能树与测试案例树](docs/08-upstream-feature-and-test-tree.md) | [覆盖率与最低下界速度报告](docs/09-coverage-and-floor-speed-report.md) | [万级真实任务与 136 项黑盒边界测试](docs/10-10k-real-scale-complexity-and-corner-cases.md)
 
 `harbor-framework/harbor`（`v0.31.0`，commit `40e9424`）的高性能 Rust 重写版本与无缝加速引擎。
 
@@ -35,6 +35,17 @@
 - **上游完整树**：[`docs/08-upstream-feature-and-test-tree.md`](docs/08-upstream-feature-and-test-tree.md)（`479` 个 `.py` 源码文件、`29` 个子系统、`643` 个测试文件、`11,125` 个 `test_*` 函数 / `16,492` 条 pytest 用例）。
 - **Rust 测试与 LLVM 覆盖率**：[`docs/09-coverage-and-floor-speed-report.md`](docs/09-coverage-and-floor-speed-report.md) — **29/29** Release Rust 测试、**9/9** 兼容 + PyO3 测试、**695/697** 上游核心回归测试；实测 LLVM 源码级覆盖率 **87.50% 行 / 88.35% 函数**（5 个模块 100%）。
 - **最低下界速度**：并行 `rayon` PyO3 `TrialResult` 解析 **86.4 万–118.3 万条/s**（**38.9×–53.2×** vs Pydantic），`1,376` 真实任务并行 Lint **60,225 tasks/s**（`22.8 ms`），`harbor serve` 批量 500 任务提交 **`22.11 ms`**，`200t h2c ctx20` 峰值 **`185,728 QPS`**。
+
+## 1d. 10,000 真实任务压测、`bwrap` 隔离沙箱、`--llm-stateful` $O(T)$ 与 136 项黑盒边界测试
+
+详见 [`docs/10-10k-real-scale-complexity-and-corner-cases.md`](docs/10-10k-real-scale-complexity-and-corner-cases.md)：
+
+- **10,000 独立任务 × 真实 `bwrap` Linux 命名空间沙箱（`oracle`，`c=128`）**：**`49.0 s`**（`204.1` 任务/s，仅 `60.0 MB` RSS，`0` 错）。
+- **10,000 独立任务 × 5 轮 HTTP Mock-LLM `h2c` × 真实 `bwrap`（`terminus-2`，`c=128`）**：**`117.6 s`**（5 万次请求，`79.5 MB` RSS，`0` 错）。
+- **10,000 任务 × 200 轮 `--llm-stateful` `h2c`（`c=4,000`，200 万次真实 HTTP 请求！）**：**`5.784 s`（`345,752 QPS`，`1,728.8` r/s，`1.30 GB` RSS，`207` FD，`0` 错）** — 相比基线提速 **104.6×**！
+- **128 个真实 Docker OCI 容器（`debian:trixie`，`c=64`，5 轮 Mock-LLM）**：**`15.056 s`**，128/128 `reward=1.0`，`21.1 MB` RSS，`0` 错。
+- **`harbor serve` 10,000 rollout SQLite CTE 查询**：批量写入 **`0.629 s`**，`GET /jobs?limit=20` `p50=35.3 ms` / `p99=53.5 ms`。
+- **136/136 黑盒 Corner Case 全过（`6.73 s`）**：覆盖 `task.toml`、路径、奖励、真实 `bwrap`/`docker`、LLM/ATIF、Lint、CLI 守卫（实测发现并修复空 `HARBOR_API_KEY=""` 绕过问题）、REST/SQL 注入/MCP、安全与重试。
 
 ## 2. 合成控制面与 CLI 微基准对比
 

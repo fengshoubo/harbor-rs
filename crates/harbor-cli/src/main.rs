@@ -111,6 +111,8 @@ struct RunArgs {
     max_episodes: usize,
     #[arg(long = "llm-http2", default_value_t = false)]
     llm_http2: bool,
+    #[arg(long = "llm-stateful", default_value_t = false)]
+    llm_stateful: bool,
     #[arg(long = "max-context-messages", default_value_t = 0)]
     max_context_messages: usize,
     #[arg(long = "mock-delay-ms", default_value_t = 2)]
@@ -283,6 +285,11 @@ async fn exec_run(args: RunArgs) -> Result<()> {
                 .kwargs
                 .insert("http2".to_string(), serde_json::json!(true));
         }
+        if args.llm_stateful {
+            agent_cfg
+                .kwargs
+                .insert("stateful".to_string(), serde_json::json!(true));
+        }
         if args.max_context_messages > 0 {
             agent_cfg.kwargs.insert(
                 "max_context_messages".to_string(),
@@ -335,13 +342,14 @@ async fn exec_run(args: RunArgs) -> Result<()> {
             },
             reward_value: "1".to_string(),
         })),
+        "bwrap" => EnvironmentBackend::Bwrap,
         "docker" | "podman" => EnvironmentBackend::Docker {
             client: DockerClient::from_env()?,
             shared_network: args.shared_network,
         },
         other => {
             return Err(anyhow!(
-                "environment '{other}' is listed in registry; local native execution supports 'docker', 'podman', and 'mock'"
+                "environment '{other}' is listed in registry; local native execution supports 'docker', 'podman', 'bwrap', and 'mock'"
             ));
         }
     };
@@ -374,7 +382,9 @@ async fn run_mock_llm(args: MockLlmArgs) -> Result<()> {
 
     #[derive(Deserialize)]
     struct FastChatReq<'a> {
-        #[serde(borrow)]
+        #[serde(default, borrow)]
+        previous_response_id: Option<Cow<'a, str>>,
+        #[serde(default, borrow)]
         messages: Vec<RoleOnly<'a>>,
     }
 
@@ -485,11 +495,18 @@ async fn run_mock_llm(args: MockLlmArgs) -> Result<()> {
                     tokio::time::sleep(Duration::from_millis(st.latency_ms)).await;
                 }
                 let asst_turns = match serde_json::from_slice::<FastChatReq>(&body) {
-                    Ok(req) => req
-                        .messages
-                        .iter()
-                        .filter(|m| m.role == "assistant")
-                        .count(),
+                    Ok(req) => {
+                        if let Some(prev) = req.previous_response_id.as_deref() {
+                            prev.strip_prefix("chatcmpl-mock-")
+                                .and_then(|s| s.parse::<usize>().ok())
+                                .unwrap_or(0)
+                        } else {
+                            req.messages
+                                .iter()
+                                .filter(|m| m.role == "assistant")
+                                .count()
+                        }
+                    }
                     Err(e) => {
                         return (
                             axum::http::StatusCode::BAD_REQUEST,
@@ -577,13 +594,14 @@ async fn main() -> Result<()> {
             Ok(())
         }
         Commands::Serve(args) => {
-            if args.api_key.is_none() && !is_loopback_host(&args.host) {
+            let api_key = args.api_key.filter(|k| !k.trim().is_empty());
+            if api_key.is_none() && !is_loopback_host(&args.host) {
                 return Err(anyhow!(
                     "HARBOR_API_KEY must be set when binding beyond localhost ({}).",
                     args.host
                 ));
             }
-            harbor_server::serve(&args.host, args.port, &args.data_dir, args.api_key).await
+            harbor_server::serve(&args.host, args.port, &args.data_dir, api_key).await
         }
         Commands::View(args) => {
             if !is_loopback_host(&args.host) && !args.dangerously_allow_remote {

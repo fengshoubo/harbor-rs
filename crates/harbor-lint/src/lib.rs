@@ -30,16 +30,28 @@ pub fn discover_tasks(root: &Path) -> Vec<PathBuf> {
     if root.join("task.toml").exists() {
         return vec![root.to_path_buf()];
     }
-    let mut tasks = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(root) {
-        for entry in rd.flatten() {
-            let p = entry.path();
-            if p.is_dir() && p.join("task.toml").exists() {
-                tasks.push(p);
+    fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+        if depth > 4 {
+            return;
+        }
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for p in entries {
+            if !p.is_dir() {
+                continue;
+            }
+            if p.join("task.toml").exists() {
+                out.push(p);
+            } else {
+                walk(&p, depth + 1, out);
             }
         }
     }
-    tasks.sort();
+    let mut tasks = Vec::new();
+    walk(root, 0, &mut tasks);
     tasks
 }
 

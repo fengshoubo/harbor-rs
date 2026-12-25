@@ -93,9 +93,8 @@ pub fn extract_tar_data_filtered(bytes: &[u8], dest: &Path) -> anyhow::Result<Ta
                 if let Some(parent) = target.parent() {
                     fs::create_dir_all(parent)?;
                 }
-                let mut buf = Vec::new();
-                entry.read_to_end(&mut buf)?;
-                fs::write(&target, buf)?;
+                let mut out_file = fs::File::create(&target)?;
+                std::io::copy(&mut entry, &mut out_file)?;
                 let mode = sanitize_mode(entry.header().mode().unwrap_or(0o644), false);
                 let _ = fs::set_permissions(&target, fs::Permissions::from_mode(mode));
                 report.files_extracted += 1;

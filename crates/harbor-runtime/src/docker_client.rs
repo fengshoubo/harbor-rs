@@ -3,13 +3,13 @@
 
 use anyhow::{anyhow, Context, Result};
 use bytes::{Bytes, BytesMut};
+use parking_lot::Mutex;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::UnixStream;
-use tokio::sync::Mutex;
 
 #[derive(Debug, Clone)]
 pub struct DockerResponse {
@@ -70,7 +70,7 @@ impl DockerClient {
     }
 
     async fn checkout(&self) -> Result<UnixStream> {
-        if let Some(stream) = self.pool.lock().await.pop() {
+        if let Some(stream) = self.pool.lock().pop() {
             return Ok(stream);
         }
         UnixStream::connect(&self.socket_path)
@@ -83,8 +83,8 @@ impl DockerClient {
             })
     }
 
-    async fn checkin(&self, stream: UnixStream) {
-        let mut pool = self.pool.lock().await;
+    fn checkin(&self, stream: UnixStream) {
+        let mut pool = self.pool.lock();
         if pool.len() < self.max_idle {
             pool.push(stream);
         }
@@ -104,7 +104,7 @@ impl DockerClient {
             match Self::send_once(&mut stream, method, path, content_type, body).await {
                 Ok((resp, keep_alive)) => {
                     if keep_alive {
-                        self.checkin(stream).await;
+                        self.checkin(stream);
                     }
                     return Ok(resp);
                 }
@@ -142,16 +142,18 @@ impl DockerClient {
         }
         stream.flush().await?;
 
-        // Read headers
+        // Read headers in O(n) using scan_offset cursor (no quadratic rescanning)
         let mut buf = BytesMut::with_capacity(4096);
+        let mut scan_offset = 0usize;
         let header_end = loop {
             let n = stream.read_buf(&mut buf).await?;
             if n == 0 {
                 return Err(anyhow!("docker socket closed before headers"));
             }
-            if let Some(pos) = find_double_crlf(&buf) {
-                break pos;
+            if let Some(rel) = find_double_crlf(&buf[scan_offset..]) {
+                break scan_offset + rel;
             }
+            scan_offset = buf.len().saturating_sub(3);
         };
 
         let header_bytes = buf.split_to(header_end + 4);
@@ -466,10 +468,12 @@ fn find_double_crlf(buf: &[u8]) -> Option<usize> {
 async fn read_chunked(stream: &mut UnixStream, mut buf: BytesMut) -> Result<Bytes> {
     let mut out = BytesMut::new();
     loop {
+        let mut scan_offset = 0usize;
         let line_end = loop {
-            if let Some(pos) = buf.windows(2).position(|w| w == b"\r\n") {
-                break pos;
+            if let Some(rel) = buf[scan_offset..].windows(2).position(|w| w == b"\r\n") {
+                break scan_offset + rel;
             }
+            scan_offset = buf.len().saturating_sub(1);
             let n = stream.read_buf(&mut buf).await?;
             if n == 0 {
                 return Ok(out.freeze());

@@ -1,0 +1,99 @@
+{
+  "timestamp": "2026-12-25T13:07:44+0800",
+  "task_gen_s": 1.24,
+  "suites": [
+    {
+      "name": "suite_A_10k_real_bwrap_oracle",
+      "exit_code": 0,
+      "wall_s": 49.0,
+      "n_trials": 10000,
+      "n_errors": 0,
+      "mean_reward": 1.0,
+      "trials_per_s": 204.08,
+      "llm_requests": 0,
+      "llm_qps": 0.0,
+      "client": {
+        "avg_cpu_pct": 43.9,
+        "peak_rss_mb": 60.0,
+        "peak_fds": 526
+      },
+      "stderr_tail": ""
+    },
+    {
+      "name": "suite_B_10k_real_bwrap_5t_llm",
+      "exit_code": 0,
+      "wall_s": 117.59,
+      "n_trials": 10000,
+      "n_errors": 0,
+      "mean_reward": 1.0,
+      "trials_per_s": 85.04,
+      "llm_requests": 50000,
+      "llm_qps": 425.2,
+      "client": {
+        "avg_cpu_pct": 35.7,
+        "peak_rss_mb": 79.5,
+        "peak_fds": 594
+      },
+      "stderr_tail": ""
+    },
+    {
+      "name": "suite_C1_10k_mock_5t_full_h2c",
+      "exit_code": 0,
+      "wall_s": 0.787,
+      "n_trials": 10000,
+      "n_errors": 0,
+      "mean_reward": 1.0,
+      "trials_per_s": 12709.03,
+      "llm_requests": 50000,
+      "llm_qps": 63545.1,
+      "client": {
+        "avg_cpu_pct": 1395.3,
+        "peak_rss_mb": 176.0,
+        "peak_fds": 206
+      },
+      "stderr_tail": ""
+    },
+    {
+      "name": "suite_C2_10k_mock_200t_stateful_h2c",
+      "exit_code": 0,
+      "wall_s": 5.784,
+      "n_trials": 10000,
+      "n_errors": 0,
+      "mean_reward": 1.0,
+      "trials_per_s": 1728.76,
+      "llm_requests": 2000000,
+      "llm_qps": 345752.0,
+      "client": {
+        "avg_cpu_pct": 1833.8,
+        "peak_rss_mb": 1301.3,
+        "peak_fds": 207
+      },
+      "stderr_tail": ""
+    },
+    {
+      "name": "suite_D_128_real_docker_5t_llm",
+      "exit_code": 0,
+      "wall_s": 15.056,
+      "n_trials": 128,
+      "n_errors": 0,
+      "mean_reward": 1.0,
+      "trials_per_s": 8.5,
+      "llm_requests": 640,
+      "llm_qps": 42.5,
+      "client": {
+        "avg_cpu_pct": 3.0,
+        "peak_rss_mb": 21.1,
+        "peak_fds": 206
+      },
+      "stderr_tail": ""
+    },
+    {
+      "name": "suite_E_server_10k_rollouts",
+      "jobs": 50,
+      "rollouts": 10000,
+      "submit_wall_s": 0.629,
+      "list_jobs_p50_ms": 35.318,
+      "list_jobs_p99_ms": 53.515
+    }
+  ]
+}
