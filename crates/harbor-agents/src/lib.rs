@@ -1,7 +1,7 @@
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
 use bytes::Bytes;
-use harbor_core::atif::{AtifAgent, AtifStep, AtifToolCall, ATIF_V2_FILENAME};
+use harbor_core::atif::{AtifAgent, AtifStep, ATIF_V2_FILENAME};
 use harbor_core::{AgentContext, AGENT_NAMES, HARBOR_VERSION};
 use harbor_runtime::SandboxEnvironment;
 use serde::{Deserialize, Serialize};
@@ -258,6 +258,48 @@ fn append_json_msg(buf: &mut Vec<u8>, role: &str, content: &str) -> Result<()> {
     Ok(())
 }
 
+#[derive(Serialize)]
+struct ObsEntry<'a> {
+    command: &'a str,
+    stdout: String,
+    stderr: String,
+    return_code: i32,
+}
+
+#[derive(Serialize)]
+struct ToolCallArgsRef<'a> {
+    keystrokes: &'a str,
+    duration: f64,
+}
+
+#[derive(Serialize)]
+struct ToolCallRef<'a> {
+    tool_call_id: String,
+    function_name: &'static str,
+    arguments: ToolCallArgsRef<'a>,
+}
+
+#[derive(Serialize)]
+struct ObsWrap<'a> {
+    results: &'a [ObsEntry<'a>],
+}
+
+#[derive(Serialize)]
+struct StepMetrics {
+    prompt_tokens: u64,
+    completion_tokens: u64,
+}
+
+#[derive(Serialize)]
+struct AtifStepRef<'a> {
+    step_id: u64,
+    source: &'static str,
+    message: &'a str,
+    tool_calls: &'a [ToolCallRef<'a>],
+    observation: ObsWrap<'a>,
+    metrics: StepMetrics,
+}
+
 const SYSTEM_PROMPT: &str = "You are an AI assistant solving command-line tasks. Respond strictly with JSON: {\"analysis\": \"...\", \"plan\": \"...\", \"commands\": [{\"keystrokes\": \"cmd\\n\", \"duration\": 1.0}], \"task_complete\": false}.";
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -399,6 +441,8 @@ impl Terminus2Agent {
         let mut total_output_tokens: u64 = 0;
         let mut total_cost_usd: f64 = 0.0;
         let mut step_id: u64 = 2;
+        let mut obs_buf: Vec<u8> = Vec::with_capacity(512);
+        let mut msg_buf: String = String::with_capacity(256);
 
         for ep in 0..self.max_episodes {
             let body_bytes: Bytes = if use_window {
@@ -471,45 +515,52 @@ impl Terminus2Agent {
                     task_complete: true,
                 });
 
-            let mut observations = Vec::with_capacity(parsed.commands.len());
+            let mut observations: Vec<ObsEntry<'_>> = Vec::with_capacity(parsed.commands.len());
             for cmd in &parsed.commands {
                 let trimmed = cmd.keystrokes.trim();
                 if trimmed.is_empty() {
                     continue;
                 }
                 let exec_res = env.exec(trimmed, None, None, Some(30.0)).await?;
-                observations.push(json!({
-                    "command": trimmed,
-                    "stdout": exec_res.stdout,
-                    "stderr": exec_res.stderr,
-                    "return_code": exec_res.return_code,
-                }));
+                observations.push(ObsEntry {
+                    command: trimmed,
+                    stdout: exec_res.stdout,
+                    stderr: exec_res.stderr,
+                    return_code: exec_res.return_code,
+                });
             }
 
             if let Some(ref mut abuf) = atif_buf {
-                let tool_calls: Vec<AtifToolCall> = parsed
+                let tool_calls: Vec<ToolCallRef<'_>> = parsed
                     .commands
                     .iter()
                     .enumerate()
-                    .map(|(i, c)| AtifToolCall {
+                    .map(|(i, c)| ToolCallRef {
                         tool_call_id: format!("ep{ep}_cmd{i}"),
-                        function_name: "shell_exec".to_string(),
-                        arguments: json!({ "keystrokes": c.keystrokes, "duration": c.duration }),
+                        function_name: "shell_exec",
+                        arguments: ToolCallArgsRef {
+                            keystrokes: c.keystrokes.as_str(),
+                            duration: c.duration,
+                        },
                     })
                     .collect();
-                let step = AtifStep {
+                msg_buf.clear();
+                msg_buf.push_str("Analysis: ");
+                msg_buf.push_str(&parsed.analysis);
+                msg_buf.push_str("\nPlan: ");
+                msg_buf.push_str(&parsed.plan);
+                let step = AtifStepRef {
                     step_id,
-                    source: "agent".to_string(),
-                    message: Some(json!(format!(
-                        "Analysis: {}\nPlan: {}",
-                        parsed.analysis, parsed.plan
-                    ))),
-                    tool_calls,
-                    observation: Some(json!({ "results": &observations })),
-                    metrics: Some(json!({
-                        "prompt_tokens": pt,
-                        "completion_tokens": ct,
-                    })),
+                    source: "agent",
+                    message: &msg_buf,
+                    tool_calls: &tool_calls,
+                    observation: ObsWrap {
+                        results: &observations,
+                    },
+                    metrics: StepMetrics {
+                        prompt_tokens: pt,
+                        completion_tokens: ct,
+                    },
                 };
                 abuf.push(b',');
                 serde_json::to_writer(&mut *abuf, &step)?;
@@ -520,17 +571,19 @@ impl Terminus2Agent {
                 break;
             }
 
-            let obs_summary = serde_json::to_string(&observations).unwrap_or_default();
-            let user_obs = format!("Command output:\n{obs_summary}");
+            obs_buf.clear();
+            obs_buf.extend_from_slice(b"Command output:\n");
+            let _ = serde_json::to_writer(&mut obs_buf, &observations);
+            let user_obs = std::str::from_utf8(&obs_buf).unwrap_or("Command output:\n[]");
             if use_window {
                 window_msgs.push_back(("assistant".to_string(), content.to_string()));
-                window_msgs.push_back(("user".to_string(), user_obs));
+                window_msgs.push_back(("user".to_string(), user_obs.to_string()));
                 while window_msgs.len() > self.max_context_messages {
                     window_msgs.pop_front();
                 }
             } else {
                 append_json_msg(&mut req_buf, "assistant", content)?;
-                append_json_msg(&mut req_buf, "user", &user_obs)?;
+                append_json_msg(&mut req_buf, "user", user_obs)?;
             }
         }
 

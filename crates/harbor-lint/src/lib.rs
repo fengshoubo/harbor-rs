@@ -100,8 +100,8 @@ pub fn lint_task(task_dir: &Path) -> Vec<LintFinding> {
     }
 
     let test_sh = task_dir.join("tests/test.sh");
-    if test_sh.exists() {
-        if let Ok(content) = std::fs::read_to_string(&test_sh) {
+    match std::fs::read_to_string(&test_sh) {
+        Ok(content) => {
             let p = test_sh.to_string_lossy().to_string();
             for (idx, line) in content.lines().enumerate() {
                 if NET_DL_RE.is_match(line) {
@@ -125,82 +125,80 @@ pub fn lint_task(task_dir: &Path) -> Vec<LintFinding> {
                 }
             }
         }
-    } else {
-        out.push(LintFinding {
-            rule: "invalid-task-files".to_string(),
-            path: task_dir.to_string_lossy().to_string(),
-            message: "Missing required file: tests/test.sh".to_string(),
-            line: None,
-            column: None,
-        });
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            out.push(LintFinding {
+                rule: "invalid-task-files".to_string(),
+                path: task_dir.to_string_lossy().to_string(),
+                message: "Missing required file: tests/test.sh".to_string(),
+                line: None,
+                column: None,
+            });
+        }
+        Err(_) => {}
     }
 
     let dockerfile = task_dir.join("environment/Dockerfile");
-    if dockerfile.exists() {
-        if let Ok(content) = std::fs::read_to_string(&dockerfile) {
-            let p = dockerfile.to_string_lossy().to_string();
-            for (idx, line) in content.lines().enumerate() {
-                if let Some(caps) = UNPINNED_FROM_RE.captures(line) {
-                    let img = &caps[1];
-                    if img != "scratch" && !img.contains("@sha256:") {
-                        out.push(LintFinding {
-                            rule: "unpinned-image".to_string(),
-                            path: p.clone(),
-                            message: format!(
-                                "Base image '{img}' is not pinned by digest (@sha256:...)."
-                            ),
-                            line: Some(idx + 1),
-                            column: None,
-                        });
-                    }
+    if let Ok(content) = std::fs::read_to_string(&dockerfile) {
+        let p = dockerfile.to_string_lossy().to_string();
+        for (idx, line) in content.lines().enumerate() {
+            if let Some(caps) = UNPINNED_FROM_RE.captures(line) {
+                let img = &caps[1];
+                if img != "scratch" && !img.contains("@sha256:") {
+                    out.push(LintFinding {
+                        rule: "unpinned-image".to_string(),
+                        path: p.clone(),
+                        message: format!(
+                            "Base image '{img}' is not pinned by digest (@sha256:...)."
+                        ),
+                        line: Some(idx + 1),
+                        column: None,
+                    });
                 }
-                if let Some(caps) = PIP_UNPINNED_RE.captures(line) {
-                    let pkg = &caps[1];
-                    if !pkg.starts_with('-') && !pkg.contains("==") {
-                        out.push(LintFinding {
-                            rule: "unpinned-python-dependency".to_string(),
-                            path: p.clone(),
-                            message: format!("Unpinned pip install dependency '{pkg}'."),
-                            line: Some(idx + 1),
-                            column: None,
-                        });
-                    }
+            }
+            if let Some(caps) = PIP_UNPINNED_RE.captures(line) {
+                let pkg = &caps[1];
+                if !pkg.starts_with('-') && !pkg.contains("==") {
+                    out.push(LintFinding {
+                        rule: "unpinned-python-dependency".to_string(),
+                        path: p.clone(),
+                        message: format!("Unpinned pip install dependency '{pkg}'."),
+                        line: Some(idx + 1),
+                        column: None,
+                    });
                 }
             }
         }
     }
 
     let compose = task_dir.join("environment/docker-compose.yaml");
-    if compose.exists() {
-        if let Ok(content) = std::fs::read_to_string(&compose) {
-            let p = compose.to_string_lossy().to_string();
-            if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&content) {
-                if let Some(svcs) = val.get("services").and_then(|s| s.as_mapping()) {
-                    for (sname, svc) in svcs {
-                        if svc.get("privileged").and_then(|v| v.as_bool()) == Some(true) {
-                            out.push(LintFinding {
-                                rule: "compose-privileged".to_string(),
-                                path: p.clone(),
-                                message: format!(
-                                    "Service '{}' runs privileged.",
-                                    sname.as_str().unwrap_or("?")
-                                ),
-                                line: None,
-                                column: None,
-                            });
-                        }
-                        if svc.get("cap_add").is_some() {
-                            out.push(LintFinding {
-                                rule: "compose-additional-capabilities".to_string(),
-                                path: p.clone(),
-                                message: format!(
-                                    "Service '{}' adds extra Linux capabilities.",
-                                    sname.as_str().unwrap_or("?")
-                                ),
-                                line: None,
-                                column: None,
-                            });
-                        }
+    if let Ok(content) = std::fs::read_to_string(&compose) {
+        let p = compose.to_string_lossy().to_string();
+        if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&content) {
+            if let Some(svcs) = val.get("services").and_then(|s| s.as_mapping()) {
+                for (sname, svc) in svcs {
+                    if svc.get("privileged").and_then(|v| v.as_bool()) == Some(true) {
+                        out.push(LintFinding {
+                            rule: "compose-privileged".to_string(),
+                            path: p.clone(),
+                            message: format!(
+                                "Service '{}' runs privileged.",
+                                sname.as_str().unwrap_or("?")
+                            ),
+                            line: None,
+                            column: None,
+                        });
+                    }
+                    if svc.get("cap_add").is_some() {
+                        out.push(LintFinding {
+                            rule: "compose-additional-capabilities".to_string(),
+                            path: p.clone(),
+                            message: format!(
+                                "Service '{}' adds extra Linux capabilities.",
+                                sname.as_str().unwrap_or("?")
+                            ),
+                            line: None,
+                            column: None,
+                        });
                     }
                 }
             }

@@ -1,6 +1,6 @@
 # harbor-rs
 
-[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 轮高并发瓶颈分析与优化](docs/07-200turn-bottleneck-and-optimization.md)
+[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 轮高并发瓶颈分析与优化](docs/07-200turn-bottleneck-and-optimization.md) | [上游功能树与测试案例树](docs/08-upstream-feature-and-test-tree.md) | [覆盖率与最低下界速度报告](docs/09-coverage-and-floor-speed-report.md)
 
 `harbor-framework/harbor`（`v0.31.0`，commit `40e9424`）的高性能 Rust 重写版本与无缝加速引擎。
 
@@ -28,6 +28,13 @@
 | `500 × 200 轮`，`4,635 B` p95，`h2c`（10 万次请求，46 GB 流量） | — | **8.121 s（12,314 QPS，5.70 GB/s）** | **0 错**，64 MiB 请求上限 |
 | **`8,000 × 200 轮`，`644 B`，`h2c`（160 万次请求，143 GB 流量）** | — | **30.004 s（53,326 QPS，4.77 GB/s）** | **0 错**，212/75 FD，1.40 GB 落盘 |
 | **`8,000 × 200 轮`，`644 B`，`h2c`，`ctx20`（160 万次请求）** | — | **9.536 s（167,791 QPS，2.59 GB RSS）** | **比全量 $O(T^2)$ 再快 3.15×**，0 错 |
+| **`2,000 × 200 轮`，`644 B`，`h2c`，`ctx20`（零 `BTreeMap` ATIF）** | 2.261 s（176,946 QPS） | **2.154 s（185,728 QPS，929 r/s）** | **+5.0%**，0 错 |
+
+## 1c. 覆盖率（`llvm-cov`）与最低下界速度报告
+
+- **上游完整树**：[`docs/08-upstream-feature-and-test-tree.md`](docs/08-upstream-feature-and-test-tree.md)（`479` 个 `.py` 源码文件、`29` 个子系统、`643` 个测试文件、`11,125` 个 `test_*` 函数 / `16,492` 条 pytest 用例）。
+- **Rust 测试与 LLVM 覆盖率**：[`docs/09-coverage-and-floor-speed-report.md`](docs/09-coverage-and-floor-speed-report.md) — **29/29** Release Rust 测试、**9/9** 兼容 + PyO3 测试、**695/697** 上游核心回归测试；实测 LLVM 源码级覆盖率 **87.50% 行 / 88.35% 函数**（5 个模块 100%）。
+- **最低下界速度**：并行 `rayon` PyO3 `TrialResult` 解析 **86.4 万–118.3 万条/s**（**38.9×–53.2×** vs Pydantic），`1,376` 真实任务并行 Lint **60,225 tasks/s**（`22.8 ms`），`harbor serve` 批量 500 任务提交 **`22.11 ms`**，`200t h2c ctx20` 峰值 **`185,728 QPS`**。
 
 ## 2. 合成控制面与 CLI 微基准对比
 

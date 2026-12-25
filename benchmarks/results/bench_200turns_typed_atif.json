@@ -1,0 +1,147 @@
+{
+  "mode": "h2_scale",
+  "timestamp": "2026-12-25T12:04:47+0800",
+  "results": [
+    {
+      "name": "after_200t_644B_h2_c4000",
+      "turns": 200,
+      "payload_bytes": 644,
+      "latency_ms": 0,
+      "limit": 1000,
+      "attempts": 4,
+      "conc": 4000,
+      "http2": true,
+      "max_context_messages": 0,
+      "exit_code": 0,
+      "json_parsed": true,
+      "wall_s": 14.754,
+      "n_trials": 4000,
+      "n_errors": 0,
+      "error_summary": "",
+      "error_detail": "",
+      "stderr_tail": "",
+      "expected_requests": 800000,
+      "actual_requests": 800000,
+      "rollouts_per_s": 271.1,
+      "llm_qps": 54220.9,
+      "est_wire_gb": 71.548,
+      "est_wire_gb_per_s": 4.849,
+      "client": {
+        "avg_cpu_pct": 1381.3,
+        "peak_cpu_pct": 1857.2,
+        "peak_rss_mb": 3403.0,
+        "peak_fds": 206
+      },
+      "server": {
+        "avg_cpu_pct": 1164.1,
+        "peak_cpu_pct": 1365.4,
+        "peak_rss_mb": 244.2,
+        "peak_fds": 75
+      },
+      "atif": {
+        "disk_mb": 699.58,
+        "file_count": 16002,
+        "trajectory_count": 4000,
+        "atif_sampled": 10,
+        "atif_valid": 10,
+        "atif_bad_samples": []
+      },
+      "mem_avail_before_mb": 79128,
+      "mem_avail_after_mb": 79066
+    },
+    {
+      "name": "after_200t_644B_h2_ctx20_c2000",
+      "turns": 200,
+      "payload_bytes": 644,
+      "latency_ms": 0,
+      "limit": 1000,
+      "attempts": 2,
+      "conc": 2000,
+      "http2": true,
+      "max_context_messages": 20,
+      "exit_code": 0,
+      "json_parsed": true,
+      "wall_s": 2.154,
+      "n_trials": 2000,
+      "n_errors": 0,
+      "error_summary": "",
+      "error_detail": "",
+      "stderr_tail": "",
+      "expected_requests": 400000,
+      "actual_requests": 400000,
+      "rollouts_per_s": 928.64,
+      "llm_qps": 185727.8,
+      "est_wire_gb": 4.036,
+      "est_wire_gb_per_s": 1.874,
+      "client": {
+        "avg_cpu_pct": 1627.5,
+        "peak_cpu_pct": 1845.8,
+        "peak_rss_mb": 624.1,
+        "peak_fds": 206
+      },
+      "server": {
+        "avg_cpu_pct": 643.8,
+        "peak_cpu_pct": 786.2,
+        "peak_rss_mb": 56.9,
+        "peak_fds": 75
+      },
+      "atif": {
+        "disk_mb": 349.71,
+        "file_count": 8002,
+        "trajectory_count": 2000,
+        "atif_sampled": 10,
+        "atif_valid": 10,
+        "atif_bad_samples": []
+      },
+      "mem_avail_before_mb": 79237,
+      "mem_avail_after_mb": 79259
+    },
+    {
+      "name": "after_200t_644B_h2_ctx20_c4000",
+      "turns": 200,
+      "payload_bytes": 644,
+      "latency_ms": 0,
+      "limit": 1000,
+      "attempts": 4,
+      "conc": 4000,
+      "http2": true,
+      "max_context_messages": 20,
+      "exit_code": 0,
+      "json_parsed": true,
+      "wall_s": 4.403,
+      "n_trials": 4000,
+      "n_errors": 0,
+      "error_summary": "",
+      "error_detail": "",
+      "stderr_tail": "",
+      "expected_requests": 800000,
+      "actual_requests": 800000,
+      "rollouts_per_s": 908.43,
+      "llm_qps": 181685.1,
+      "est_wire_gb": 8.071,
+      "est_wire_gb_per_s": 1.833,
+      "client": {
+        "avg_cpu_pct": 1805.2,
+        "peak_cpu_pct": 2021.4,
+        "peak_rss_mb": 1340.1,
+        "peak_fds": 205
+      },
+      "server": {
+        "avg_cpu_pct": 642.8,
+        "peak_cpu_pct": 744.1,
+        "peak_rss_mb": 99.6,
+        "peak_fds": 75
+      },
+      "atif": {
+        "disk_mb": 699.29,
+        "file_count": 16002,
+        "trajectory_count": 4000,
+        "atif_sampled": 10,
+        "atif_valid": 10,
+        "atif_bad_samples": []
+      },
+      "mem_avail_before_mb": 79299,
+      "mem_avail_after_mb": 79206
+    }
+  ]
+}

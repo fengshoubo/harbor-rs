@@ -607,6 +607,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
 ]
 
@@ -624,8 +625,10 @@ dependencies = [
  "harbor-orchestrator",
  "harbor-runtime",
  "harbor-server",
+ "reqwest",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tracing-subscriber",
 ]
@@ -699,6 +702,7 @@ dependencies = [
  "harbor-orchestrator",
  "harbor-runtime",
  "pyo3",
+ "rayon",
  "serde_json",
  "tokio",
 ]
@@ -755,6 +759,7 @@ dependencies = [
  "harbor-runtime",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
 ]
 

@@ -153,79 +153,111 @@ impl SandboxEnvironment for DirectDockerEnvironment {
 
     async fn upload_file(&self, source_path: &Path, target_path: &str) -> Result<()> {
         let id = self.require_container().await?;
-        let content = std::fs::read(source_path)
-            .with_context(|| format!("read upload file {}", source_path.display()))?;
-        let tp = Path::new(target_path);
-        let target_dir = tp
-            .parent()
-            .map(|p| p.to_string_lossy().to_string())
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "/".to_string());
-        let file_name = tp
-            .file_name()
-            .ok_or_else(|| anyhow!("target_path missing filename: {target_path}"))?
-            .to_string_lossy()
-            .to_string();
-
-        // Ensure target dir exists
-        let _ = self
-            .client
-            .exec_command(&id, &format!("mkdir -p '{target_dir}'"), None, None)
-            .await?;
-
-        let mut tar_buf = Vec::new();
-        {
-            let mut builder = tar::Builder::new(&mut tar_buf);
-            let mut header = tar::Header::new_gnu();
-            header.set_size(content.len() as u64);
-            header.set_mode(0o755);
-            header.set_cksum();
-            builder.append_data(&mut header, &file_name, content.as_slice())?;
-            builder.finish()?;
+        let src = source_path.to_path_buf();
+        let tp_str = target_path.trim_start_matches('/').to_string();
+        if tp_str.is_empty() {
+            return Err(anyhow!("target_path missing filename: {target_path}"));
         }
-        self.client.put_archive(&id, &target_dir, &tar_buf).await
+        let tar_buf = tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
+            let content = std::fs::read(&src)
+                .with_context(|| format!("read upload file {}", src.display()))?;
+            let mut tar_buf = Vec::with_capacity(content.len() + 2048);
+            {
+                let mut builder = tar::Builder::new(&mut tar_buf);
+                let tp = Path::new(&tp_str);
+                if let Some(parent) = tp.parent() {
+                    let mut cur = std::path::PathBuf::new();
+                    for comp in parent.components() {
+                        cur.push(comp);
+                        let mut dh = tar::Header::new_gnu();
+                        dh.set_entry_type(tar::EntryType::Directory);
+                        dh.set_size(0);
+                        dh.set_mode(0o755);
+                        dh.set_cksum();
+                        builder.append_data(&mut dh, &cur, std::io::empty())?;
+                    }
+                }
+                let mut header = tar::Header::new_gnu();
+                header.set_size(content.len() as u64);
+                header.set_mode(0o755);
+                header.set_cksum();
+                builder.append_data(&mut header, tp, content.as_slice())?;
+                builder.finish()?;
+            }
+            Ok(tar_buf)
+        })
+        .await??;
+        self.client.put_archive(&id, "/", &tar_buf).await
     }
 
     async fn upload_dir(&self, source_dir: &Path, target_dir: &str) -> Result<()> {
         let id = self.require_container().await?;
-        let _ = self
-            .client
-            .exec_command(&id, &format!("mkdir -p '{target_dir}'"), None, None)
-            .await?;
-        let mut tar_buf = Vec::new();
-        {
-            let mut builder = tar::Builder::new(&mut tar_buf);
-            builder.follow_symlinks(false);
-            builder.append_dir_all(".", source_dir)?;
-            builder.finish()?;
-        }
-        self.client.put_archive(&id, target_dir, &tar_buf).await
+        let src = source_dir.to_path_buf();
+        let td_str = target_dir.trim_matches('/').to_string();
+        let tar_buf = tokio::task::spawn_blocking(move || -> Result<Vec<u8>> {
+            let mut tar_buf = Vec::with_capacity(4096);
+            {
+                let mut builder = tar::Builder::new(&mut tar_buf);
+                builder.follow_symlinks(false);
+                if td_str.is_empty() {
+                    builder.append_dir_all(".", &src)?;
+                } else {
+                    let mut cur = std::path::PathBuf::new();
+                    for part in td_str.split('/') {
+                        if part.is_empty() {
+                            continue;
+                        }
+                        cur.push(part);
+                        let mut dh = tar::Header::new_gnu();
+                        dh.set_entry_type(tar::EntryType::Directory);
+                        dh.set_size(0);
+                        dh.set_mode(0o755);
+                        dh.set_cksum();
+                        builder.append_data(&mut dh, &cur, std::io::empty())?;
+                    }
+                    builder.append_dir_all(&td_str, &src)?;
+                }
+                builder.finish()?;
+            }
+            Ok(tar_buf)
+        })
+        .await??;
+        self.client.put_archive(&id, "/", &tar_buf).await
     }
 
     async fn download_file(&self, source_path: &str, target_path: &Path) -> Result<()> {
         let id = self.require_container().await?;
         let bytes = self.client.get_archive(&id, source_path).await?;
-        let mut archive = tar::Archive::new(std::io::Cursor::new(&bytes));
-        for entry in archive.entries()? {
-            let mut entry = entry?;
-            if entry.header().entry_type().is_file() {
-                if let Some(parent) = target_path.parent() {
-                    std::fs::create_dir_all(parent)?;
+        let dest = target_path.to_path_buf();
+        let sp = source_path.to_string();
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            let mut archive = tar::Archive::new(std::io::Cursor::new(&bytes));
+            for entry in archive.entries()? {
+                let mut entry = entry?;
+                if entry.header().entry_type().is_file() {
+                    if let Some(parent) = dest.parent() {
+                        std::fs::create_dir_all(parent)?;
+                    }
+                    let mut data = Vec::new();
+                    entry.read_to_end(&mut data)?;
+                    std::fs::write(&dest, data)?;
+                    return Ok(());
                 }
-                let mut data = Vec::new();
-                entry.read_to_end(&mut data)?;
-                std::fs::write(target_path, data)?;
-                return Ok(());
             }
-        }
-        Err(anyhow!("file not found in docker archive: {source_path}"))
+            Err(anyhow!("file not found in docker archive: {sp}"))
+        })
+        .await?
     }
 
     async fn download_dir(&self, source_dir: &str, target_dir: &Path) -> Result<()> {
         let id = self.require_container().await?;
         let bytes = self.client.get_archive(&id, source_dir).await?;
-        extract_tar_data_filtered(&bytes, target_dir)?;
-        Ok(())
+        let dest = target_dir.to_path_buf();
+        tokio::task::spawn_blocking(move || -> Result<()> {
+            extract_tar_data_filtered(&bytes, &dest)?;
+            Ok(())
+        })
+        .await?
     }
 
     async fn set_network_policy(&self, policy: &NetworkPolicy) -> Result<()> {

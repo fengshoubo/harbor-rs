@@ -123,6 +123,8 @@ pub fn configure_conn(conn: &Connection, owner_id: &str) -> Result<()> {
         "PRAGMA journal_mode=WAL;
          PRAGMA synchronous=NORMAL;
          PRAGMA mmap_size=268435456;
+         PRAGMA temp_store=MEMORY;
+         PRAGMA cache_size=-65536;
          PRAGMA busy_timeout=5000;
          PRAGMA foreign_keys=ON;",
     )?;
@@ -241,9 +243,9 @@ impl ServerStore {
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         }
 
-        // Open pool of 8 concurrent read-only connections
-        let mut reader_vec = Vec::with_capacity(8);
-        for _ in 0..8 {
+        // Open pool of 32 concurrent read-only connections matching 32-core hosts
+        let mut reader_vec = Vec::with_capacity(32);
+        for _ in 0..32 {
             let conn = Connection::open_with_flags(
                 &db_path,
                 OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -324,29 +326,31 @@ impl ServerStore {
                                             session_id
                                         ],
                                     )?;
+                                    let mut stmt_req = tx_sql.prepare_cached(
+                                        "INSERT INTO internal_rollout_request (id, job_id, config, lock, latest_rollout_id, created_at)
+                                         VALUES (?1, ?2, ?3, '{}', ?4, ?5)",
+                                    )?;
+                                    let mut stmt_roll = tx_sql.prepare_cached(
+                                        "INSERT INTO internal_rollout (id, owner_id, job_id, name, state, rollout_request_id, uri, task_name, task_digest, agent_name, environment_type, created_at, updated_at)
+                                         VALUES (?1, ?2, ?3, ?4, 'queued', ?5, ?6, ?7, '', ?8, ?9, ?10, ?10)",
+                                    )?;
+                                    let jid_str = id.to_string();
                                     for (rid, rname, tname, aname, etype, rcfg) in rollouts {
                                         let req_id = Uuid::new_v4().to_string();
-                                        tx_sql.execute(
-                                            "INSERT INTO internal_rollout_request (id, job_id, config, lock, latest_rollout_id, created_at)
-                                             VALUES (?1, ?2, ?3, '{}', ?4, ?5)",
-                                            params![req_id, id.to_string(), rcfg, rid.to_string(), now],
-                                        )?;
-                                        tx_sql.execute(
-                                            "INSERT INTO internal_rollout (id, owner_id, job_id, name, state, rollout_request_id, uri, task_name, task_digest, agent_name, environment_type, created_at, updated_at)
-                                             VALUES (?1, ?2, ?3, ?4, 'queued', ?5, ?6, ?7, '', ?8, ?9, ?10, ?10)",
-                                            params![
-                                                rid.to_string(),
-                                                owner_id,
-                                                id.to_string(),
-                                                rname,
-                                                req_id,
-                                                format!("file://rollouts/{rid}"),
-                                                tname,
-                                                aname,
-                                                etype,
-                                                now
-                                            ],
-                                        )?;
+                                        let rid_str = rid.to_string();
+                                        stmt_req.execute(params![req_id, jid_str, rcfg, rid_str, now])?;
+                                        stmt_roll.execute(params![
+                                            rid_str,
+                                            owner_id,
+                                            jid_str,
+                                            rname,
+                                            req_id,
+                                            format!("file://rollouts/{rid_str}"),
+                                            tname,
+                                            aname,
+                                            etype,
+                                            now
+                                        ])?;
                                     }
                                     let resp = json!({
                                         "job_id": id.to_string(),

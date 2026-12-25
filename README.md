@@ -1,6 +1,6 @@
 # harbor-rs
 
-[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md)
+[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md) | [Upstream Feature & Test Trees](docs/08-upstream-feature-and-test-tree.md) | [Coverage & Floor Speed](docs/09-coverage-and-floor-speed-report.md)
 
 High-performance Rust rewrite and drop-in accelerator for [`harbor-framework/harbor`](https://github.com/harbor-framework/harbor) (`v0.31.0`, commit `40e9424`).
 
@@ -28,6 +28,13 @@ Multi-core `JoinSet` scheduling, zero-clone incremental JSON/ATIF buffers, and 6
 | `500 × 200t`, `4,635 B` p95, `h2c` (100k calls, 46 GB wire) | — | **8.121 s (12,314 QPS, 5.70 GB/s)** | **0 err**, 64 MiB limit |
 | **`8,000 × 200t`, `644 B`, `h2c` (1.6M calls, 143 GB wire)** | — | **30.004 s (53,326 QPS, 4.77 GB/s)** | **0 err**, 212/75 FDs, 1.40 GB disk |
 | **`8,000 × 200t`, `644 B`, `h2c`, `ctx20` (1.6M calls)** | — | **9.536 s (167,791 QPS, 2.59 GB RSS)** | **3.15× vs full $O(T^2)$**, 0 err |
+| **`2,000 × 200t`, `644 B`, `h2c`, `ctx20` (zero-`BTreeMap` ATIF)** | 2.261 s (176,946 QPS) | **2.154 s (185,728 QPS, 929 r/s)** | **+5.0%**, 0 err |
+
+## 1c. Test Coverage (`llvm-cov`) & Lowest-Bound Speeds
+
+- **Upstream inventory**: [`docs/08-upstream-feature-and-test-tree.md`](docs/08-upstream-feature-and-test-tree.md) (`479` `.py` files, `29` subsystems, `643` test files, `11,125` `test_*` functions / `16,492` pytest cases).
+- **Rust tests & LLVM coverage**: [`docs/09-coverage-and-floor-speed-report.md`](docs/09-coverage-and-floor-speed-report.md) — **29/29** release Rust tests, **9/9** compat + PyO3 tests, **695/697** upstream core parity tests, **87.50% line / 88.35% function** real LLVM source-based coverage (5 modules at 100%).
+- **Lowest-bound floors**: parallel `rayon` PyO3 `TrialResult` parse **864k–1.18M items/s** (**38.9×–53.2×** vs Pydantic), `1,376`-task parallel lint **60,225 tasks/s** (`22.8 ms`), `harbor serve` `bulk-500` submit **`22.11 ms`**, `200t h2c ctx20` peak **`185,728 QPS`**.
 
 ## 2. Synthetic Control-Plane & CLI Micro-Benchmarks
 

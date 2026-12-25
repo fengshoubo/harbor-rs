@@ -53,6 +53,16 @@ def redact_secrets(text: str) -> str:
     return _native.rust_redact_secrets(text)
 
 
+def parse_trial_results_batch(raw_json_list: list[str]) -> int:
+    assert _native is not None, "_harbor_rs native extension not built"
+    return _native.rust_parse_trial_results_batch(raw_json_list)
+
+
+def extract_tar_safe(tar_bytes: bytes, dest: str) -> tuple[int, int, list[str]]:
+    assert _native is not None, "_harbor_rs native extension not built"
+    return _native.rust_extract_tar_safe(tar_bytes, str(dest))
+
+
 def bench_orchestrator(n_concurrent: int = 100_000, total_trials: int = 100_000, delay_ms: int = 50) -> dict:
     import json
     assert _native is not None, "_harbor_rs native extension not built"

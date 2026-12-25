@@ -7,6 +7,7 @@ use harbor_orchestrator::run_orchestrator_scale_bench;
 use harbor_runtime::list_environments;
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
+use rayon::prelude::*;
 use std::path::Path;
 
 #[pyfunction]
@@ -25,8 +26,9 @@ fn rust_list_environments() -> Vec<String> {
 }
 
 #[pyfunction]
-fn rust_lint_path_json(path: &str) -> PyResult<String> {
-    let findings = lint_path(Path::new(path));
+fn rust_lint_path_json(py: Python<'_>, path: &str) -> PyResult<String> {
+    let owned = path.to_string();
+    let findings = py.allow_threads(|| lint_path(Path::new(&owned)));
     serde_json::to_string(&findings).map_err(|e| PyRuntimeError::new_err(e.to_string()))
 }
 
@@ -44,26 +46,37 @@ fn rust_eligible_k_values(max_k: i64) -> Vec<usize> {
 }
 
 #[pyfunction]
-fn rust_parse_trial_results_batch(raw_json_list: Vec<String>) -> PyResult<usize> {
-    let mut ok = 0usize;
-    for raw in raw_json_list {
-        let _: TrialResult =
-            serde_json::from_str(&raw).map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
-        ok += 1;
-    }
-    Ok(ok)
+fn rust_parse_trial_results_batch(py: Python<'_>, raw_json_list: Vec<String>) -> PyResult<usize> {
+    let count = raw_json_list.len();
+    py.allow_threads(|| {
+        raw_json_list.par_iter().try_for_each(|raw| {
+            serde_json::from_str::<TrialResult>(raw)
+                .map(|_| ())
+                .map_err(|e| e.to_string())
+        })
+    })
+    .map_err(PyRuntimeError::new_err)?;
+    Ok(count)
 }
 
 #[pyfunction]
-fn rust_extract_tar_safe(tar_bytes: &[u8], dest: &str) -> PyResult<(usize, usize, Vec<String>)> {
-    let rep = extract_tar_data_filtered(tar_bytes, Path::new(dest))
+fn rust_extract_tar_safe(
+    py: Python<'_>,
+    tar_bytes: &[u8],
+    dest: &str,
+) -> PyResult<(usize, usize, Vec<String>)> {
+    let dest_owned = dest.to_string();
+    let rep = py
+        .allow_threads(|| extract_tar_data_filtered(tar_bytes, Path::new(&dest_owned)))
         .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
     Ok((rep.files_extracted, rep.dirs_created, rep.skipped_entries))
 }
 
 #[pyfunction]
-fn rust_dir_digest(dir: &str) -> PyResult<String> {
-    compute_dir_digest(Path::new(dir)).map_err(|e| PyRuntimeError::new_err(e.to_string()))
+fn rust_dir_digest(py: Python<'_>, dir: &str) -> PyResult<String> {
+    let dir_owned = dir.to_string();
+    py.allow_threads(|| compute_dir_digest(Path::new(&dir_owned)))
+        .map_err(|e| PyRuntimeError::new_err(e.to_string()))
 }
 
 #[pyfunction]
@@ -73,19 +86,24 @@ fn rust_redact_secrets(text: &str) -> String {
 
 #[pyfunction]
 fn rust_bench_orchestrator_json(
+    py: Python<'_>,
     n_concurrent: usize,
     total_trials: usize,
     delay_ms: u64,
 ) -> PyResult<String> {
-    let rt = tokio::runtime::Builder::new_multi_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
-    let rep = rt.block_on(run_orchestrator_scale_bench(
-        n_concurrent,
-        total_trials,
-        delay_ms,
-    ));
+    let rep = py
+        .allow_threads(|| -> Result<_, String> {
+            let rt = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| e.to_string())?;
+            Ok(rt.block_on(run_orchestrator_scale_bench(
+                n_concurrent,
+                total_trials,
+                delay_ms,
+            )))
+        })
+        .map_err(PyRuntimeError::new_err)?;
     serde_json::to_string(&rep).map_err(|e| PyRuntimeError::new_err(e.to_string()))
 }
 

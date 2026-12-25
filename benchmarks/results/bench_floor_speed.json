@@ -1,0 +1,48 @@
+{
+  "timestamp": "2026-12-25T12:04:24+0800",
+  "trial_result_parse": {
+    "n_items": 5000,
+    "py_json_loads_s": 0.01063,
+    "py_items_per_s": 470264.4,
+    "rs_rayon_s": 0.00579,
+    "rs_items_per_s": 863690.1,
+    "speedup_vs_py_json_loads": 1.84,
+    "note": "vs upstream Pydantic model validation (22,226.8/s baseline), speedup is rs_items_per_s / 22226.8",
+    "speedup_vs_upstream_pydantic_baseline": 38.86
+  },
+  "lint_and_digest": {
+    "lint_tasks": 1376,
+    "lint_findings": 1487,
+    "lint_wall_s": 0.0228,
+    "lint_tasks_per_s": 60225.0,
+    "digest_tasks": 200,
+    "digest_wall_s": 0.0297,
+    "digest_tasks_per_s": 6731.1
+  },
+  "server": {
+    "options_requests": 1000,
+    "options_wall_s": 0.2412,
+    "options_qps_urllib_32t": 4146.1,
+    "bulk_500_submit_ms": 22.11,
+    "bulk_500_trials": 500,
+    "jobs_list_requests": 1000,
+    "jobs_list_wall_s": 0.2581,
+    "jobs_list_qps_urllib_32t": 3875.2
+  },
+  "docker_32": {
+    "containers": 32,
+    "exit_code": 0,
+    "wall_s": 4.833,
+    "n_trials": 32,
+    "n_errors": 0,
+    "mean_reward": 1.0
+  },
+  "docker_64": {
+    "containers": 64,
+    "exit_code": 0,
+    "wall_s": 9.047,
+    "n_trials": 64,
+    "n_errors": 0,
+    "mean_reward": 1.0
+  }
+}

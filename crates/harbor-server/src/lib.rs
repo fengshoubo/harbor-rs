@@ -13,6 +13,7 @@ use harbor_core::{JobConfig, HARBOR_API_VERSION};
 use harbor_runtime::{environment_options_schema, list_environments};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use uuid::Uuid;
@@ -23,6 +24,8 @@ pub struct AppState {
     pub api_key: Option<String>,
     pub agents_bytes: Arc<bytes::Bytes>,
     pub sandboxes_bytes: Arc<bytes::Bytes>,
+    pub agent_options_bytes: Arc<HashMap<String, bytes::Bytes>>,
+    pub sandbox_options_bytes: Arc<HashMap<String, bytes::Bytes>>,
 }
 
 fn problem(status: StatusCode, tag: &str, detail: impl Into<String>) -> Response {
@@ -182,15 +185,37 @@ fn rollout_summary_json(r: &RolloutRow) -> Value {
 pub fn build_router(data_dir: &Path, api_key: Option<String>) -> anyhow::Result<Router> {
     harbor_orchestrator::raise_nofile_limit();
     let store = ServerStore::open(data_dir)?;
+    let agent_names = list_agents();
+    let sandbox_names = list_environments();
+    let mut agent_options_map = HashMap::with_capacity(agent_names.len());
+    for name in &agent_names {
+        if let Some(schema) = agent_options_schema(name) {
+            agent_options_map.insert(
+                name.clone(),
+                bytes::Bytes::from(serde_json::to_vec(&schema)?),
+            );
+        }
+    }
+    let mut sandbox_options_map = HashMap::with_capacity(sandbox_names.len());
+    for name in &sandbox_names {
+        if let Some(schema) = environment_options_schema(name) {
+            sandbox_options_map.insert(
+                name.clone(),
+                bytes::Bytes::from(serde_json::to_vec(&schema)?),
+            );
+        }
+    }
     let state = AppState {
         store,
         api_key,
         agents_bytes: Arc::new(bytes::Bytes::from(serde_json::to_vec(
-            &json!({ "agents": list_agents() }),
+            &json!({ "agents": agent_names }),
         )?)),
         sandboxes_bytes: Arc::new(bytes::Bytes::from(serde_json::to_vec(
-            &json!({ "sandboxes": list_environments() }),
+            &json!({ "sandboxes": sandbox_names }),
         )?)),
+        agent_options_bytes: Arc::new(agent_options_map),
+        sandbox_options_bytes: Arc::new(sandbox_options_map),
     };
 
     Ok(Router::new()
@@ -243,8 +268,13 @@ async fn get_agent_options(
     if let Err(r) = check_auth_and_version(&st, &headers) {
         return r;
     }
-    match agent_options_schema(&name) {
-        Some(schema) => Json(schema).into_response(),
+    match st.agent_options_bytes.get(&name) {
+        Some(raw) => (
+            StatusCode::OK,
+            [("content-type", "application/json")],
+            raw.clone(),
+        )
+            .into_response(),
         None => problem(
             StatusCode::NOT_FOUND,
             "NotFound",
@@ -273,8 +303,13 @@ async fn get_sandbox_options(
     if let Err(r) = check_auth_and_version(&st, &headers) {
         return r;
     }
-    match environment_options_schema(&name) {
-        Some(schema) => Json(schema).into_response(),
+    match st.sandbox_options_bytes.get(&name) {
+        Some(raw) => (
+            StatusCode::OK,
+            [("content-type", "application/json")],
+            raw.clone(),
+        )
+            .into_response(),
         None => problem(
             StatusCode::NOT_FOUND,
             "NotFound",
@@ -569,8 +604,12 @@ async fn query_handler(
             results.push(json!({ "error_v2": { "message": "Only read-only SELECT statements are permitted." } }));
             continue;
         }
-        match st.store.query_readonly(sql) {
-            Ok((columns, rows)) => results.push(json!({ "columns": columns, "rows": rows })),
+        let store = st.store.clone();
+        let sql_owned = sql.to_string();
+        let qres = tokio::task::spawn_blocking(move || store.query_readonly(&sql_owned)).await;
+        match qres {
+            Ok(Ok((columns, rows))) => results.push(json!({ "columns": columns, "rows": rows })),
+            Ok(Err(e)) => results.push(json!({ "error_v2": { "message": e.to_string() } })),
             Err(e) => results.push(json!({ "error_v2": { "message": e.to_string() } })),
         }
     }

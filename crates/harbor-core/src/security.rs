@@ -174,11 +174,18 @@ pub fn compute_dir_digest(dir: &Path) -> anyhow::Result<String> {
     }
     entries.sort_by(|a, b| a.0.cmp(&b.0));
     let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 64 * 1024];
     for (rel, path) in entries {
         hasher.update(rel.as_bytes());
         hasher.update(b"\0");
-        let data = fs::read(path)?;
-        hasher.update(&data);
+        let mut f = fs::File::open(path)?;
+        loop {
+            let n = f.read(&mut buf)?;
+            if n == 0 {
+                break;
+            }
+            hasher.update(&buf[..n]);
+        }
         hasher.update(b"\0");
     }
     Ok(hex::encode(hasher.finalize()))
