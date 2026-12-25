@@ -80,18 +80,19 @@ impl SandboxEnvironment for MockEnvironment {
 
     async fn download_file(&self, _source_path: &str, target_path: &Path) -> Result<()> {
         if let Some(parent) = target_path.parent() {
-            std::fs::create_dir_all(parent)?;
+            tokio::fs::create_dir_all(parent).await?;
         }
-        std::fs::write(target_path, format!("{}\n", self.reward_value))?;
+        tokio::fs::write(target_path, format!("{}\n", self.reward_value)).await?;
         Ok(())
     }
 
     async fn download_dir(&self, _source_dir: &str, target_dir: &Path) -> Result<()> {
-        std::fs::create_dir_all(target_dir)?;
-        std::fs::write(
+        tokio::fs::create_dir_all(target_dir).await?;
+        tokio::fs::write(
             target_dir.join("reward.txt"),
             format!("{}\n", self.reward_value),
-        )?;
+        )
+        .await?;
         Ok(())
     }
 }

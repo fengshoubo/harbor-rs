@@ -109,6 +109,10 @@ struct RunArgs {
     api_base: Option<String>,
     #[arg(long = "max-episodes", default_value_t = 10)]
     max_episodes: usize,
+    #[arg(long = "llm-http2", default_value_t = false)]
+    llm_http2: bool,
+    #[arg(long = "max-context-messages", default_value_t = 0)]
+    max_context_messages: usize,
     #[arg(long = "mock-delay-ms", default_value_t = 2)]
     mock_delay_ms: u64,
     #[arg(long = "jobs-dir", default_value = "jobs")]
@@ -274,6 +278,17 @@ async fn exec_run(args: RunArgs) -> Result<()> {
             "max_episodes".to_string(),
             serde_json::json!(args.max_episodes),
         );
+        if args.llm_http2 {
+            agent_cfg
+                .kwargs
+                .insert("http2".to_string(), serde_json::json!(true));
+        }
+        if args.max_context_messages > 0 {
+            agent_cfg.kwargs.insert(
+                "max_context_messages".to_string(),
+                serde_json::json!(args.max_context_messages),
+            );
+        }
     }
     validate_agent_kwargs(&args.agent, &agent_cfg.kwargs)?;
 
@@ -308,8 +323,16 @@ async fn exec_run(args: RunArgs) -> Result<()> {
     let backend = match args.env.as_str() {
         "mock" => EnvironmentBackend::Mock(Arc::new(MockEnvironment {
             start_delay: Duration::from_millis(args.mock_delay_ms),
-            exec_delay: Duration::from_millis(1),
-            stop_delay: Duration::from_millis(1),
+            exec_delay: if args.mock_delay_ms == 0 {
+                Duration::ZERO
+            } else {
+                Duration::from_millis(1)
+            },
+            stop_delay: if args.mock_delay_ms == 0 {
+                Duration::ZERO
+            } else {
+                Duration::from_millis(1)
+            },
             reward_value: "1".to_string(),
         })),
         "docker" | "podman" => EnvironmentBackend::Docker {
@@ -339,31 +362,91 @@ async fn exec_run(args: RunArgs) -> Result<()> {
 
 async fn run_mock_llm(args: MockLlmArgs) -> Result<()> {
     use axum::{
-        extract::State,
+        extract::{DefaultBodyLimit, State},
+        http::header,
         routing::{get, post},
         Json, Router,
     };
+    use bytes::Bytes;
+    use serde::Deserialize;
+    use std::borrow::Cow;
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[derive(Deserialize)]
+    struct FastChatReq<'a> {
+        #[serde(borrow)]
+        messages: Vec<RoleOnly<'a>>,
+    }
+
+    #[derive(Deserialize)]
+    struct RoleOnly<'a> {
+        #[serde(borrow)]
+        role: Cow<'a, str>,
+    }
 
     #[derive(Clone)]
     struct MockState {
         turns: usize,
         latency_ms: u64,
-        pad: String,
         prompt_base: u64,
         comp_tokens: u64,
+        responses: Arc<Vec<Bytes>>,
         requests: Arc<AtomicU64>,
         prompt_tokens_total: Arc<AtomicU64>,
         comp_tokens_total: Arc<AtomicU64>,
     }
 
+    let turns = args.turns.max(1);
     let pad = "a".repeat(args.payload_bytes.saturating_sub(180));
+    let mut prebuilt = Vec::with_capacity(turns);
+    for asst_turns in 0..turns {
+        let done = asst_turns + 1 >= turns;
+        let cmd = if asst_turns == 0 {
+            "mkdir -p /app && pwd"
+        } else if asst_turns + 2 == turns {
+            "echo 'hello harbor' > /app/hello.txt && ls -la /app"
+        } else {
+            "echo step-ok"
+        };
+        let content_json = serde_json::json!({
+            "analysis": format!("Simulated trajectory turn {}/{}: {}", asst_turns + 1, turns, pad),
+            "plan": if done { "Task complete; finalize output." } else { "Execute next shell command and inspect output." },
+            "commands": if done {
+                serde_json::json!([])
+            } else {
+                serde_json::json!([{ "keystrokes": format!("{cmd}\n"), "duration": 0.1 }])
+            },
+            "task_complete": done,
+        });
+        let pt = args.prompt_tokens_base + (asst_turns as u64) * 180;
+        let ct = args.completion_tokens_per_turn;
+        let resp_json = serde_json::json!({
+            "id": format!("chatcmpl-mock-{}", asst_turns + 1),
+            "object": "chat.completion",
+            "model": "mock/terminus-2",
+            "choices": [{
+                "index": 0,
+                "message": {
+                    "role": "assistant",
+                    "content": content_json.to_string(),
+                },
+                "finish_reason": "stop"
+            }],
+            "usage": {
+                "prompt_tokens": pt,
+                "completion_tokens": ct,
+                "total_tokens": pt + ct,
+            }
+        });
+        prebuilt.push(Bytes::from(serde_json::to_vec(&resp_json)?));
+    }
+
     let state = MockState {
-        turns: args.turns.max(1),
+        turns,
         latency_ms: args.latency_ms,
-        pad,
         prompt_base: args.prompt_tokens_base,
         comp_tokens: args.completion_tokens_per_turn,
+        responses: Arc::new(prebuilt),
         requests: Arc::new(AtomicU64::new(0)),
         prompt_tokens_total: Arc::new(AtomicU64::new(0)),
         comp_tokens_total: Arc::new(AtomicU64::new(0)),
@@ -397,69 +480,44 @@ async fn run_mock_llm(args: MockLlmArgs) -> Result<()> {
         )
         .route(
             "/v1/chat/completions",
-            post(
-                |State(st): State<MockState>, Json(req): Json<serde_json::Value>| async move {
-                    if st.latency_ms > 0 {
-                        tokio::time::sleep(Duration::from_millis(st.latency_ms)).await;
+            post(|State(st): State<MockState>, body: Bytes| async move {
+                if st.latency_ms > 0 {
+                    tokio::time::sleep(Duration::from_millis(st.latency_ms)).await;
+                }
+                let asst_turns = match serde_json::from_slice::<FastChatReq>(&body) {
+                    Ok(req) => req
+                        .messages
+                        .iter()
+                        .filter(|m| m.role == "assistant")
+                        .count(),
+                    Err(e) => {
+                        return (
+                            axum::http::StatusCode::BAD_REQUEST,
+                            [(header::CONTENT_TYPE, "text/plain")],
+                            Bytes::from(format!("invalid JSON body: {e}")),
+                        );
                     }
-                    let asst_turns = req["messages"]
-                        .as_array()
-                        .map(|ms| {
-                            ms.iter()
-                                .filter(|m| m["role"].as_str() == Some("assistant"))
-                                .count()
-                        })
-                        .unwrap_or(0);
-                    let done = asst_turns + 1 >= st.turns;
-                    let cmd = if asst_turns == 0 {
-                        "mkdir -p /app && pwd"
-                    } else if asst_turns + 2 == st.turns {
-                        "echo 'hello harbor' > /app/hello.txt && ls -la /app"
-                    } else {
-                        "echo step-ok"
-                    };
-                    let content_json = serde_json::json!({
-                        "analysis": format!("Simulated trajectory turn {}/{}: {}", asst_turns + 1, st.turns, st.pad),
-                        "plan": if done { "Task complete; finalize output." } else { "Execute next shell command and inspect output." },
-                        "commands": if done {
-                            serde_json::json!([])
-                        } else {
-                            serde_json::json!([{ "keystrokes": format!("{cmd}\n"), "duration": 0.1 }])
-                        },
-                        "task_complete": done,
-                    });
-                    let pt = st.prompt_base + (asst_turns as u64) * 180;
-                    let ct = st.comp_tokens;
-                    st.requests.fetch_add(1, Ordering::Relaxed);
-                    st.prompt_tokens_total.fetch_add(pt, Ordering::Relaxed);
-                    st.comp_tokens_total.fetch_add(ct, Ordering::Relaxed);
+                };
+                let idx = asst_turns.min(st.turns - 1);
+                let pt = st.prompt_base + (idx as u64) * 180;
+                let ct = st.comp_tokens;
+                st.requests.fetch_add(1, Ordering::Relaxed);
+                st.prompt_tokens_total.fetch_add(pt, Ordering::Relaxed);
+                st.comp_tokens_total.fetch_add(ct, Ordering::Relaxed);
 
-                    Json(serde_json::json!({
-                        "id": format!("chatcmpl-mock-{}", asst_turns + 1),
-                        "object": "chat.completion",
-                        "model": req["model"].as_str().unwrap_or("mock/terminus-2"),
-                        "choices": [{
-                            "index": 0,
-                            "message": {
-                                "role": "assistant",
-                                "content": content_json.to_string(),
-                            },
-                            "finish_reason": "stop"
-                        }],
-                        "usage": {
-                            "prompt_tokens": pt,
-                            "completion_tokens": ct,
-                            "total_tokens": pt + ct,
-                        }
-                    }))
-                },
-            ),
+                (
+                    axum::http::StatusCode::OK,
+                    [(header::CONTENT_TYPE, "application/json")],
+                    st.responses[idx].clone(),
+                )
+            }),
         )
+        .layer(DefaultBodyLimit::max(64 * 1024 * 1024))
         .with_state(state);
 
     let addr = format!("{}:{}", args.host, args.port);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    println!("Mock LLM endpoint listening on http://{addr}/v1/chat/completions (turns={}, latency={}ms, payload={}B)", args.turns, args.latency_ms, args.payload_bytes);
+    println!("Mock LLM endpoint listening on http://{addr}/v1/chat/completions (turns={}, latency={}ms, payload={}B, body_limit=64MiB, h1+h2c)", args.turns, args.latency_ms, args.payload_bytes);
     axum::serve(listener, app).await?;
     Ok(())
 }

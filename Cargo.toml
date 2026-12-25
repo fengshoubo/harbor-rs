@@ -25,7 +25,6 @@ bytes = "1.9"
 chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4.5", features = ["derive", "env"] }
 dashmap = "6.1"
-futures = "0.3"
 hex = "0.4"
 http = "1.2"
 libc = "0.2"
@@ -34,7 +33,7 @@ minijinja = "2.5"
 parking_lot = "0.12"
 rayon = "1.10"
 regex = "1.11"
-reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream", "http2"] }
 rusqlite = { version = "0.32", features = ["bundled", "functions", "chrono", "serde_json"] }
 schemars = { version = "0.8", features = ["uuid1", "chrono"] }
 serde = { version = "1.0", features = ["derive"] }

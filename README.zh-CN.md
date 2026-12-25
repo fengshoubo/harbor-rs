@@ -1,6 +1,6 @@
 # harbor-rs
 
-[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md)
+[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 轮高并发瓶颈分析与优化](docs/07-200turn-bottleneck-and-optimization.md)
 
 `harbor-framework/harbor`（`v0.31.0`，commit `40e9424`）的高性能 Rust 重写版本与无缝加速引擎。
 
@@ -15,6 +15,19 @@
 | **全量 1,376 真实任务 @ `c=1,376`**（6,880 次 LLM 请求，37 MB 落盘） | `c=500` 已达 1,012 FD 逼近上限 | **0.918 s（1,499.4 r/s，7,496.9 QPS，0 错）** | **自动提升 FD** |
 | **5,000 真实 rollout @ `c=2,000`**（25,000 次 LLM 请求，135 MB 落盘） | 触及 FD 上限 | **2.525 s（1,980.0 r/s，9,900.2 QPS，0 错）** | **2,485 万 Token 记账** |
 | **64 个真实 Docker 容器 + 5 轮 Mock-LLM + `test.sh`** | 无 `docker compose` 失败（28 网络上限） | **8.803 s（64/64 reward=1.0，11.4 MB RSS）** | **免 Compose** |
+
+## 1b. 200–300 轮长轨迹高并发压测与瓶颈突破（`c = 1,000 → 8,000`）
+
+通过多核 `JoinSet` 调度、零克隆增量 JSON/ATIF 缓冲、任务元数据缓存及 64 分片 `h2c`（`--llm-http2`），在 200–300 轮真实任务压测上再次获得 **16.9× – 18.9×** 提速（完整瓶颈分析见 [07-200turn-bottleneck-and-optimization.md](docs/07-200turn-bottleneck-and-optimization.md)）：
+
+| 压测场景（真实 `seta-env` + HTTP Mock-LLM + ATIF v2 落盘） | 优化前基线 (`bb0e84f`) | 优化后 `harbor-rs` | 提升 / 关键指标 |
+|---|---:|---:|---:|
+| `500 × 200 轮`，`644 B`，`HTTP/1.1`（10 万次请求） | 30.346 s（3,295 QPS，948 MB） | **1.679 s（59,545 QPS，544 MB）** | **18.1× 提速**，5.33 GB/s |
+| `1,000 × 200 轮`，`644 B`，`h2c` 64 分片（20 万次请求） | 60.486 s（3,307 QPS，1,889 MB） | **3.579 s（55,886 QPS，829 MB）** | **16.9× 提速**，204/75 FD，0 错 |
+| `1,000 × 300 轮`，`644 B`，`h2c`（30 万次请求，40 GB 流量） | — | **6.826 s（43,950 QPS，5.87 GB/s）** | **0 错**，261 MB 落盘 |
+| `500 × 200 轮`，`4,635 B` p95，`h2c`（10 万次请求，46 GB 流量） | — | **8.121 s（12,314 QPS，5.70 GB/s）** | **0 错**，64 MiB 请求上限 |
+| **`8,000 × 200 轮`，`644 B`，`h2c`（160 万次请求，143 GB 流量）** | — | **30.004 s（53,326 QPS，4.77 GB/s）** | **0 错**，212/75 FD，1.40 GB 落盘 |
+| **`8,000 × 200 轮`，`644 B`，`h2c`，`ctx20`（160 万次请求）** | — | **9.536 s（167,791 QPS，2.59 GB RSS）** | **比全量 $O(T^2)$ 再快 3.15×**，0 错 |
 
 ## 2. 合成控制面与 CLI 微基准对比
 

@@ -13,10 +13,10 @@ pub async fn run_verifier(
 ) -> Result<VerifierResult> {
     let tests_dir = task_dir.join("tests");
     let test_sh = tests_dir.join("test.sh");
-    if !test_sh.exists() {
+    if !tokio::fs::try_exists(&test_sh).await.unwrap_or(false) {
         return Err(anyhow!("verifier script not found: {}", test_sh.display()));
     }
-    std::fs::create_dir_all(verifier_out_dir)?;
+    tokio::fs::create_dir_all(verifier_out_dir).await?;
 
     env.upload_dir(&tests_dir, "/tests").await?;
     let _ = env
@@ -29,7 +29,8 @@ pub async fn run_verifier(
         .await?;
 
     env.download_dir("/logs/verifier", verifier_out_dir).await?;
-    parse_verifier_rewards(verifier_out_dir)
+    let out_dir = verifier_out_dir.to_path_buf();
+    tokio::task::spawn_blocking(move || parse_verifier_rewards(&out_dir)).await?
 }
 
 /// Parse reward.txt or reward.json (also checking nested `verifier/` from Docker archive extraction).

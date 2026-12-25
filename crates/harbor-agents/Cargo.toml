@@ -7,6 +7,7 @@ license.workspace = true
 [dependencies]
 anyhow.workspace = true
 async-trait.workspace = true
+bytes.workspace = true
 harbor-core.workspace = true
 harbor-runtime.workspace = true
 reqwest.workspace = true

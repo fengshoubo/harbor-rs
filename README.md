@@ -1,6 +1,6 @@
 # harbor-rs
 
-[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md)
+[中文说明](README.zh-CN.md) | [Migration Guide](docs/MIGRATION.md) | [Compatibility Matrix](docs/COMPATIBILITY.md) | [Real 1,000+ Task LLM Benchmark](docs/06-real-llm-1000-tasks-benchmark.md) | [200–300 Turn Bottleneck & Optimization](docs/07-200turn-bottleneck-and-optimization.md)
 
 High-performance Rust rewrite and drop-in accelerator for [`harbor-framework/harbor`](https://github.com/harbor-framework/harbor) (`v0.31.0`, commit `40e9424`).
 
@@ -15,6 +15,19 @@ Tested on [`camel-ai/seta-env`](https://github.com/camel-ai/seta-env) (**1,376 r
 | All **1,376 real tasks @ `c=1,376`** (6,880 LLM calls, 37 MB disk) | Hits `ulimit -Sn 1024` (1,012 FDs @ c=500!) | **0.918 s (1,499.4 r/s, 7,496.9 QPS, 0 err)** | **Auto FD raise** |
 | **5,000 real rollouts @ `c=2,000`** (25,000 LLM calls, 135 MB disk) | Hits FD ceiling | **2.525 s (1,980.0 r/s, 9,900.2 QPS, 0 err)** | **24.85M tokens tracked** |
 | **64 real Docker containers + 5-turn Mock-LLM + `test.sh`** | Fails w/o `docker compose` (28-net limit) | **8.803 s (64/64 reward=1.0, 11.4 MB RSS)** | **Zero Compose** |
+
+## 1b. 200–300 Turn High-Concurrency Rollouts (`c = 1,000 → 8,000`)
+
+Multi-core `JoinSet` scheduling, zero-clone incremental JSON/ATIF buffers, and 64-shard `h2c` (`--llm-http2`) unlocked another **16.9× – 18.9×** speedup on long multi-turn trajectories (see [full bottleneck analysis](docs/07-200turn-bottleneck-and-optimization.md)):
+
+| Workload (Real `seta-env` + HTTP Mock-LLM + ATIF v2 Disk) | Baseline (`bb0e84f`) | Optimized `harbor-rs` | Speedup / Notes |
+|---|---:|---:|---:|
+| `500 × 200t`, `644 B`, `HTTP/1.1` (100k calls) | 30.346 s (3,295 QPS, 948 MB) | **1.679 s (59,545 QPS, 544 MB)** | **18.1× faster**, 5.33 GB/s |
+| `1,000 × 200t`, `644 B`, `h2c` 64-shard (200k calls) | 60.486 s (3,307 QPS, 1,889 MB) | **3.579 s (55,886 QPS, 829 MB)** | **16.9× faster**, 204/75 FDs, 0 err |
+| `1,000 × 300t`, `644 B`, `h2c` (300k calls, 40 GB wire) | — | **6.826 s (43,950 QPS, 5.87 GB/s)** | **0 err**, 261 MB disk |
+| `500 × 200t`, `4,635 B` p95, `h2c` (100k calls, 46 GB wire) | — | **8.121 s (12,314 QPS, 5.70 GB/s)** | **0 err**, 64 MiB limit |
+| **`8,000 × 200t`, `644 B`, `h2c` (1.6M calls, 143 GB wire)** | — | **30.004 s (53,326 QPS, 4.77 GB/s)** | **0 err**, 212/75 FDs, 1.40 GB disk |
+| **`8,000 × 200t`, `644 B`, `h2c`, `ctx20` (1.6M calls)** | — | **9.536 s (167,791 QPS, 2.59 GB RSS)** | **3.15× vs full $O(T^2)$**, 0 err |
 
 ## 2. Synthetic Control-Plane & CLI Micro-Benchmarks
 

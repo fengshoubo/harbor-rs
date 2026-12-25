@@ -1,12 +1,14 @@
 use anyhow::{anyhow, Result};
 use async_trait::async_trait;
-use harbor_core::atif::{AtifAgent, AtifStep, AtifTrajectory, ATIF_V2_FILENAME};
+use bytes::Bytes;
+use harbor_core::atif::{AtifAgent, AtifStep, AtifToolCall, ATIF_V2_FILENAME};
 use harbor_core::{AgentContext, AGENT_NAMES, HARBOR_VERSION};
 use harbor_runtime::SandboxEnvironment;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -33,7 +35,9 @@ pub fn agent_options_schema(name: &str) -> Option<Value> {
             "properties": {
                 "max_episodes": { "type": "integer", "default": 50 },
                 "temperature": { "type": "number", "default": 0.7 },
-                "api_base": { "type": "string", "description": "Optional OpenAI-compatible base URL" }
+                "api_base": { "type": "string", "description": "Optional OpenAI-compatible base URL" },
+                "http2": { "type": "boolean", "default": false, "description": "Use HTTP/2 prior-knowledge (h2c) sharded connection pool" },
+                "max_context_messages": { "type": "integer", "default": 0, "description": "Sliding window message limit (0 = full history)" }
             },
             "additionalProperties": false
         })),
@@ -167,18 +171,94 @@ impl HarborAgent for OracleAgent {
 }
 
 static SHARED_LLM_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+static SHARED_LLM_H2_POOL: OnceLock<Vec<reqwest::Client>> = OnceLock::new();
+static H2_ROUND_ROBIN: AtomicUsize = AtomicUsize::new(0);
+const H2_POOL_SHARDS: usize = 64;
 
 pub fn shared_llm_client() -> &'static reqwest::Client {
     SHARED_LLM_CLIENT.get_or_init(|| {
         reqwest::Client::builder()
             .no_proxy()
-            .pool_max_idle_per_host(4096)
+            .tcp_nodelay(true)
+            .pool_max_idle_per_host(16384)
             .pool_idle_timeout(Duration::from_secs(90))
             .timeout(Duration::from_secs(120))
             .build()
             .expect("build shared reqwest LLM client")
     })
 }
+
+pub fn shared_llm_h2_client() -> &'static reqwest::Client {
+    let pool = SHARED_LLM_H2_POOL.get_or_init(|| {
+        (0..H2_POOL_SHARDS)
+            .map(|_| {
+                reqwest::Client::builder()
+                    .no_proxy()
+                    .http2_prior_knowledge()
+                    .http2_adaptive_window(true)
+                    .tcp_nodelay(true)
+                    .timeout(Duration::from_secs(120))
+                    .build()
+                    .expect("build sharded h2c reqwest LLM client")
+            })
+            .collect()
+    });
+    let idx = H2_ROUND_ROBIN.fetch_add(1, Ordering::Relaxed) % pool.len();
+    &pool[idx]
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatCompletionResp {
+    #[serde(default)]
+    choices: Vec<ChatChoice>,
+    #[serde(default)]
+    usage: Option<ChatUsage>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatChoice {
+    #[serde(default)]
+    message: ChatChoiceMsg,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ChatChoiceMsg {
+    #[serde(default)]
+    content: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct ChatUsage {
+    #[serde(default)]
+    prompt_tokens: u64,
+    #[serde(default)]
+    completion_tokens: u64,
+}
+
+#[derive(Serialize)]
+struct BorrowedMsg<'a> {
+    role: &'a str,
+    content: &'a str,
+}
+
+#[derive(Serialize)]
+struct BorrowedChatReq<'a> {
+    model: &'a str,
+    temperature: f32,
+    messages: Vec<BorrowedMsg<'a>>,
+}
+
+#[inline]
+fn append_json_msg(buf: &mut Vec<u8>, role: &str, content: &str) -> Result<()> {
+    buf.extend_from_slice(b",{\"role\":");
+    serde_json::to_writer(&mut *buf, role)?;
+    buf.extend_from_slice(b",\"content\":");
+    serde_json::to_writer(&mut *buf, content)?;
+    buf.push(b'}');
+    Ok(())
+}
+
+const SYSTEM_PROMPT: &str = "You are an AI assistant solving command-line tasks. Respond strictly with JSON: {\"analysis\": \"...\", \"plan\": \"...\", \"commands\": [{\"keystrokes\": \"cmd\\n\", \"duration\": 1.0}], \"task_complete\": false}.";
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 struct TerminusCommand {
@@ -205,6 +285,8 @@ pub struct Terminus2Agent {
     model_name: Option<String>,
     api_base: Option<String>,
     max_episodes: usize,
+    use_http2: bool,
+    max_context_messages: usize,
 }
 
 impl Terminus2Agent {
@@ -214,11 +296,24 @@ impl Terminus2Agent {
         api_base: Option<String>,
         max_episodes: usize,
     ) -> Self {
+        Self::new_with_opts(name, model_name, api_base, max_episodes, false, 0)
+    }
+
+    pub fn new_with_opts(
+        name: impl Into<String>,
+        model_name: Option<String>,
+        api_base: Option<String>,
+        max_episodes: usize,
+        use_http2: bool,
+        max_context_messages: usize,
+    ) -> Self {
         Self {
             agent_name: name.into(),
             model_name,
             api_base,
             max_episodes: max_episodes.max(1),
+            use_http2,
+            max_context_messages,
         }
     }
 
@@ -240,30 +335,65 @@ impl Terminus2Agent {
             .model_name
             .clone()
             .unwrap_or_else(|| "terminus-2".to_string());
-        let model_id = model.split('/').next_back().unwrap_or(&model).to_string();
+        let model_id = model.split('/').next_back().unwrap_or(&model);
 
-        let client = shared_llm_client();
+        let enable_h2 =
+            self.use_http2 || std::env::var("HARBOR_LLM_H2C").ok().as_deref() == Some("1");
+        let client = if enable_h2 {
+            shared_llm_h2_client()
+        } else {
+            shared_llm_client()
+        };
         let url = format!("{base}/chat/completions");
+        let auth_header = format!("Bearer {api_key}");
 
-        let mut messages = vec![
-            json!({
-                "role": "system",
-                "content": "You are an AI assistant solving command-line tasks. Respond strictly with JSON: {\"analysis\": \"...\", \"plan\": \"...\", \"commands\": [{\"keystrokes\": \"cmd\\n\", \"duration\": 1.0}], \"task_complete\": false}."
-            }),
-            json!({
-                "role": "user",
-                "content": instruction
-            }),
-        ];
+        // Full-history incremental JSON buffer (O(T) CPU, zero Value cloning)
+        // vs windowed context VecDeque (when max_context_messages > 0).
+        let use_window = self.max_context_messages > 0;
+        let mut req_buf: Vec<u8> = Vec::with_capacity(if use_window { 4096 } else { 8192 });
+        let mut window_msgs: VecDeque<(String, String)> = if use_window {
+            VecDeque::with_capacity(self.max_context_messages + 2)
+        } else {
+            VecDeque::new()
+        };
+        if !use_window {
+            req_buf.extend_from_slice(b"{\"model\":");
+            serde_json::to_writer(&mut req_buf, model_id)?;
+            req_buf.extend_from_slice(
+                b",\"temperature\":0.0,\"messages\":[{\"role\":\"system\",\"content\":",
+            );
+            serde_json::to_writer(&mut req_buf, SYSTEM_PROMPT)?;
+            req_buf.extend_from_slice(b"},{\"role\":\"user\",\"content\":");
+            serde_json::to_writer(&mut req_buf, instruction)?;
+            req_buf.push(b'}');
+        }
 
-        let mut steps = vec![AtifStep {
-            step_id: 1,
-            source: "user".to_string(),
-            message: Some(json!(instruction)),
-            tool_calls: Vec::new(),
-            observation: None,
-            metrics: None,
-        }];
+        // Incremental ATIF-v2.0 JSON buffer so steps are dropped immediately each turn
+        let mut atif_buf: Option<Vec<u8>> = if trial_dir.is_some() {
+            let mut b = Vec::with_capacity(8192);
+            b.extend_from_slice(b"{\"schema_version\":\"ATIF-v2.0\",\"session_id\":");
+            serde_json::to_writer(&mut b, session_id)?;
+            b.extend_from_slice(b",\"agent\":");
+            let ag = AtifAgent {
+                name: self.agent_name.clone(),
+                version: Some(HARBOR_VERSION.to_string()),
+                model_name: self.model_name.clone(),
+            };
+            serde_json::to_writer(&mut b, &ag)?;
+            b.extend_from_slice(b",\"steps\":[");
+            let user_step = AtifStep {
+                step_id: 1,
+                source: "user".to_string(),
+                message: Some(json!(instruction)),
+                tool_calls: Vec::new(),
+                observation: None,
+                metrics: None,
+            };
+            serde_json::to_writer(&mut b, &user_step)?;
+            Some(b)
+        } else {
+            None
+        };
 
         let mut total_input_tokens: u64 = 0;
         let mut total_output_tokens: u64 = 0;
@@ -271,15 +401,42 @@ impl Terminus2Agent {
         let mut step_id: u64 = 2;
 
         for ep in 0..self.max_episodes {
-            let req_body = json!({
-                "model": model_id,
-                "messages": messages,
-                "temperature": 0.0,
-            });
+            let body_bytes: Bytes = if use_window {
+                req_buf.clear();
+                let mut msgs = Vec::with_capacity(2 + window_msgs.len());
+                msgs.push(BorrowedMsg {
+                    role: "system",
+                    content: SYSTEM_PROMPT,
+                });
+                msgs.push(BorrowedMsg {
+                    role: "user",
+                    content: instruction,
+                });
+                for (r, c) in &window_msgs {
+                    msgs.push(BorrowedMsg {
+                        role: r.as_str(),
+                        content: c.as_str(),
+                    });
+                }
+                let req = BorrowedChatReq {
+                    model: model_id,
+                    temperature: 0.0,
+                    messages: msgs,
+                };
+                serde_json::to_writer(&mut req_buf, &req)?;
+                Bytes::copy_from_slice(&req_buf)
+            } else {
+                req_buf.extend_from_slice(b"]}");
+                let b = Bytes::copy_from_slice(&req_buf);
+                req_buf.truncate(req_buf.len() - 2);
+                b
+            };
+
             let resp = client
                 .post(&url)
-                .bearer_auth(&api_key)
-                .json(&req_body)
+                .header(reqwest::header::AUTHORIZATION, &auth_header)
+                .header(reqwest::header::CONTENT_TYPE, "application/json")
+                .body(body_bytes)
                 .send()
                 .await
                 .map_err(|e| anyhow!("LLM request to {url} failed on episode {ep}: {e}"))?;
@@ -289,17 +446,22 @@ impl Terminus2Agent {
                 let txt = resp.text().await.unwrap_or_default();
                 return Err(anyhow!("LLM endpoint returned HTTP {st}: {txt}"));
             }
-            let body: Value = resp.json().await?;
-            let pt = body["usage"]["prompt_tokens"].as_u64().unwrap_or(0);
-            let ct = body["usage"]["completion_tokens"].as_u64().unwrap_or(0);
+            let resp_bytes = resp.bytes().await?;
+            let body: ChatCompletionResp = serde_json::from_slice(&resp_bytes)?;
+            let (pt, ct) = body
+                .usage
+                .as_ref()
+                .map(|u| (u.prompt_tokens, u.completion_tokens))
+                .unwrap_or((0, 0));
             total_input_tokens += pt;
             total_output_tokens += ct;
             total_cost_usd += (pt as f64) * 0.000001 + (ct as f64) * 0.000004;
 
-            let content = body["choices"][0]["message"]["content"]
-                .as_str()
+            let content = body
+                .choices
+                .first()
+                .and_then(|c| c.message.content.as_deref())
                 .unwrap_or("{}");
-            messages.push(json!({ "role": "assistant", "content": content }));
 
             let parsed: TerminusResponse =
                 serde_json::from_str(content).unwrap_or(TerminusResponse {
@@ -309,7 +471,7 @@ impl Terminus2Agent {
                     task_complete: true,
                 });
 
-            let mut observations = Vec::new();
+            let mut observations = Vec::with_capacity(parsed.commands.len());
             for cmd in &parsed.commands {
                 let trimmed = cmd.keystrokes.trim();
                 if trimmed.is_empty() {
@@ -324,67 +486,71 @@ impl Terminus2Agent {
                 }));
             }
 
-            let tool_calls = parsed
-                .commands
-                .iter()
-                .enumerate()
-                .map(|(i, c)| harbor_core::atif::AtifToolCall {
-                    tool_call_id: format!("ep{ep}_cmd{i}"),
-                    function_name: "shell_exec".to_string(),
-                    arguments: json!({ "keystrokes": c.keystrokes, "duration": c.duration }),
-                })
-                .collect();
-
-            steps.push(AtifStep {
-                step_id,
-                source: "agent".to_string(),
-                message: Some(json!(format!(
-                    "Analysis: {}\nPlan: {}",
-                    parsed.analysis, parsed.plan
-                ))),
-                tool_calls,
-                observation: Some(json!({ "results": observations })),
-                metrics: Some(json!({
-                    "prompt_tokens": pt,
-                    "completion_tokens": ct,
-                })),
-            });
+            if let Some(ref mut abuf) = atif_buf {
+                let tool_calls: Vec<AtifToolCall> = parsed
+                    .commands
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| AtifToolCall {
+                        tool_call_id: format!("ep{ep}_cmd{i}"),
+                        function_name: "shell_exec".to_string(),
+                        arguments: json!({ "keystrokes": c.keystrokes, "duration": c.duration }),
+                    })
+                    .collect();
+                let step = AtifStep {
+                    step_id,
+                    source: "agent".to_string(),
+                    message: Some(json!(format!(
+                        "Analysis: {}\nPlan: {}",
+                        parsed.analysis, parsed.plan
+                    ))),
+                    tool_calls,
+                    observation: Some(json!({ "results": &observations })),
+                    metrics: Some(json!({
+                        "prompt_tokens": pt,
+                        "completion_tokens": ct,
+                    })),
+                };
+                abuf.push(b',');
+                serde_json::to_writer(&mut *abuf, &step)?;
+            }
             step_id += 1;
 
             if parsed.task_complete {
                 break;
             }
+
             let obs_summary = serde_json::to_string(&observations).unwrap_or_default();
-            messages.push(json!({
-                "role": "user",
-                "content": format!("Command output:\n{obs_summary}")
-            }));
+            let user_obs = format!("Command output:\n{obs_summary}");
+            if use_window {
+                window_msgs.push_back(("assistant".to_string(), content.to_string()));
+                window_msgs.push_back(("user".to_string(), user_obs));
+                while window_msgs.len() > self.max_context_messages {
+                    window_msgs.pop_front();
+                }
+            } else {
+                append_json_msg(&mut req_buf, "assistant", content)?;
+                append_json_msg(&mut req_buf, "user", &user_obs)?;
+            }
         }
 
         // Write real ATIF-v2.0 trajectory.json to disk when running inside a trial directory
-        if let Some(tdir) = trial_dir {
+        if let (Some(tdir), Some(mut abuf)) = (trial_dir, atif_buf) {
+            abuf.extend_from_slice(b"],\"final_metrics\":");
+            let fm = json!({
+                "total_prompt_tokens": total_input_tokens,
+                "total_completion_tokens": total_output_tokens,
+                "total_cached_tokens": 0,
+                "total_cost_usd": total_cost_usd,
+            });
+            serde_json::to_writer(&mut abuf, &fm)?;
+            abuf.push(b'}');
+
             let agent_dir = tdir.join("agent");
-            let traj = AtifTrajectory {
-                schema_version: "ATIF-v2.0".to_string(),
-                session_id: session_id.to_string(),
-                agent: AtifAgent {
-                    name: self.agent_name.clone(),
-                    version: Some(HARBOR_VERSION.to_string()),
-                    model_name: self.model_name.clone(),
-                },
-                steps,
-                final_metrics: Some(json!({
-                    "total_prompt_tokens": total_input_tokens,
-                    "total_completion_tokens": total_output_tokens,
-                    "total_cached_tokens": 0,
-                    "total_cost_usd": total_cost_usd,
-                })),
-            };
-            let json_bytes = serde_json::to_vec(&traj)?;
             let path = agent_dir.join(ATIF_V2_FILENAME);
             tokio::task::spawn_blocking(move || -> Result<()> {
                 std::fs::create_dir_all(&agent_dir)?;
-                std::fs::write(&path, json_bytes)?;
+                std::fs::write(&path, abuf)?;
                 Ok(())
             })
             .await??;
@@ -480,13 +646,156 @@ pub fn create_agent_with_kwargs(
                 .and_then(|k| k.get("max_episodes"))
                 .and_then(|v| v.as_u64())
                 .unwrap_or(10) as usize;
-            Box::new(Terminus2Agent::new(
+            let use_http2 = kwargs
+                .and_then(|k| k.get("http2"))
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false);
+            let max_context_messages = kwargs
+                .and_then(|k| k.get("max_context_messages"))
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0) as usize;
+            Box::new(Terminus2Agent::new_with_opts(
                 name,
                 model_name,
                 api_base,
                 max_episodes,
+                use_http2,
+                max_context_messages,
             ))
         }
         other => Box::new(GenericAgent::new(other, model_name)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use harbor_core::atif::AtifTrajectory;
+    use harbor_runtime::MockEnvironment;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+
+    async fn spawn_test_llm(turns: usize) -> (String, tokio::task::JoinHandle<()>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    break;
+                };
+                tokio::spawn(async move {
+                    let mut buf = Vec::with_capacity(8192);
+                    let mut tmp = [0u8; 4096];
+                    loop {
+                        buf.clear();
+                        // Read headers
+                        let header_end = loop {
+                            let n = match sock.read(&mut tmp).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => n,
+                            };
+                            buf.extend_from_slice(&tmp[..n]);
+                            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                break pos + 4;
+                            }
+                        };
+                        let hdr = String::from_utf8_lossy(&buf[..header_end]).to_string();
+                        let content_len: usize = hdr
+                            .lines()
+                            .find_map(|l| {
+                                let (k, v) = l.split_once(':')?;
+                                if k.eq_ignore_ascii_case("content-length") {
+                                    v.trim().parse().ok()
+                                } else {
+                                    None
+                                }
+                            })
+                            .unwrap_or(0);
+                        while buf.len() < header_end + content_len {
+                            let n = match sock.read(&mut tmp).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => n,
+                            };
+                            buf.extend_from_slice(&tmp[..n]);
+                        }
+                        let body = &buf[header_end..header_end + content_len];
+                        let parsed: Value = serde_json::from_slice(body).unwrap();
+                        let asst_turns = parsed["messages"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .filter(|m| m["role"].as_str() == Some("assistant"))
+                            .count();
+                        let done = asst_turns + 1 >= turns;
+                        let inner = json!({
+                            "analysis": format!("turn {}", asst_turns + 1),
+                            "plan": "continue",
+                            "commands": if done { json!([]) } else { json!([{"keystrokes": "echo hi\n", "duration": 0.1}]) },
+                            "task_complete": done
+                        });
+                        let resp_body = json!({
+                            "id": "mock",
+                            "object": "chat.completion",
+                            "model": "mock/terminus-2",
+                            "choices": [{"index": 0, "message": {"role": "assistant", "content": inner.to_string()}, "finish_reason": "stop"}],
+                            "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}
+                        }).to_string();
+                        let resp = format!(
+                            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n{}",
+                            resp_body.len(),
+                            resp_body
+                        );
+                        if sock.write_all(resp.as_bytes()).await.is_err() {
+                            return;
+                        }
+                    }
+                });
+            }
+        });
+        (format!("http://{addr}/v1"), handle)
+    }
+
+    #[tokio::test]
+    async fn test_incremental_atif_and_req_buf_multi_turn() {
+        let turns = 12;
+        let (api_base, handle) = spawn_test_llm(turns).await;
+        let tmp = std::env::temp_dir().join(format!("harbor_agent_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let env = MockEnvironment {
+            start_delay: Duration::ZERO,
+            exec_delay: Duration::ZERO,
+            stop_delay: Duration::ZERO,
+            reward_value: "1".to_string(),
+        };
+
+        let agent = Terminus2Agent::new_with_opts(
+            "terminus-2",
+            Some("mock/terminus-2".to_string()),
+            Some(api_base),
+            turns + 2,
+            false,
+            0,
+        );
+        let ctx = agent
+            .run_in_trial(
+                "Test instruction \"with quotes\"",
+                &env,
+                &tmp,
+                &tmp,
+                "sess-123",
+            )
+            .await
+            .unwrap();
+        assert_eq!(ctx.n_input_tokens, Some(100 * turns as u64));
+        assert_eq!(ctx.n_output_tokens, Some(20 * turns as u64));
+
+        let traj_bytes = std::fs::read(tmp.join("agent").join(ATIF_V2_FILENAME)).unwrap();
+        let traj: AtifTrajectory = serde_json::from_slice(&traj_bytes).unwrap();
+        assert_eq!(traj.schema_version, "ATIF-v2.0");
+        assert_eq!(traj.steps.len(), turns + 1);
+        assert!(traj.validate().is_ok());
+
+        let _ = std::fs::remove_dir_all(&tmp);
+        handle.abort();
     }
 }

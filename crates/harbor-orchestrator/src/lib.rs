@@ -6,7 +6,6 @@
 use anyhow::{anyhow, Result};
 use chrono::Utc;
 use dashmap::DashMap;
-use futures::future::join_all;
 use harbor_agents::create_agent_with_kwargs;
 use harbor_core::metrics::{compute_pass_at_k_by_evals, mean};
 use harbor_core::security::compute_dir_digest;
@@ -18,14 +17,16 @@ use harbor_core::{
 use harbor_runtime::{DirectDockerEnvironment, DockerClient, MockEnvironment, SandboxEnvironment};
 use harbor_verifier::run_verifier;
 use lru::LruCache;
-use std::collections::BTreeMap;
+use rayon::prelude::*;
+use std::collections::{BTreeMap, HashMap};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::num::NonZeroUsize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tokio::sync::{mpsc, Semaphore};
+use tokio::sync::{mpsc, OwnedSemaphorePermit, Semaphore};
+use tokio::task::JoinSet;
 use uuid::Uuid;
 
 /// Automatically raise RLIMIT_NOFILE soft limit to min(hard_limit, 1_048_576).
@@ -141,35 +142,19 @@ impl EnvironmentBackend {
     }
 }
 
-pub struct TrialQueue {
+struct TrialQueueInner {
     n_concurrent: usize,
     retry_config: RetryConfig,
     global_sem: Arc<Semaphore>,
     agent_limits: DashMap<String, usize>,
     agent_sems: DashMap<String, Arc<Semaphore>>,
+    task_cache: DashMap<PathBuf, Arc<(TaskConfig, String)>>,
     backend: EnvironmentBackend,
     log_actor: Option<BoundedLogActor>,
 }
 
-impl TrialQueue {
-    pub fn new(
-        n_concurrent: usize,
-        retry_config: RetryConfig,
-        backend: EnvironmentBackend,
-    ) -> Self {
-        raise_nofile_limit();
-        Self {
-            n_concurrent: n_concurrent.max(1),
-            retry_config,
-            global_sem: Arc::new(Semaphore::new(n_concurrent.max(1))),
-            agent_limits: DashMap::new(),
-            agent_sems: DashMap::new(),
-            backend,
-            log_actor: Some(BoundedLogActor::spawn(128)),
-        }
-    }
-
-    pub fn validate_agent_pool(&self, config: &TrialConfig) -> Result<Option<Arc<Semaphore>>> {
+impl TrialQueueInner {
+    fn validate_agent_pool(&self, config: &TrialConfig) -> Result<Option<Arc<Semaphore>>> {
         let Some(limit) = config.agent.n_concurrent else {
             return Ok(None);
         };
@@ -192,9 +177,12 @@ impl TrialQueue {
         Ok(Some(sem))
     }
 
-    pub async fn run_trial(&self, config: TrialConfig) -> Result<TrialResult> {
-        let agent_sem = self.validate_agent_pool(&config)?;
-        let _permit = self.global_sem.acquire().await?;
+    async fn run_trial_with_permit(
+        &self,
+        config: TrialConfig,
+        agent_sem: Option<Arc<Semaphore>>,
+        _permit: OwnedSemaphorePermit,
+    ) -> Result<TrialResult> {
         let mut last_result = None;
         for attempt in 0..=self.retry_config.max_retries {
             let res = self.execute_once(&config, agent_sem.clone()).await;
@@ -218,13 +206,23 @@ impl TrialQueue {
         last_result.ok_or_else(|| anyhow!("trial produced no result"))
     }
 
-    pub async fn run_batch(&self, configs: Vec<TrialConfig>) -> Result<Vec<TrialResult>> {
-        for c in &configs {
-            self.validate_agent_pool(c)?;
+    async fn load_task_cached(&self, task_dir: &Path) -> Arc<(TaskConfig, String)> {
+        if let Some(entry) = self.task_cache.get(task_dir) {
+            return entry.clone();
         }
-        let futs: Vec<_> = configs.into_iter().map(|c| self.run_trial(c)).collect();
-        let results = join_all(futs).await;
-        results.into_iter().collect()
+        let td = task_dir.to_path_buf();
+        let loaded = tokio::task::spawn_blocking(move || {
+            let cfg = TaskConfig::from_dir(&td).unwrap_or_default();
+            let inst = std::fs::read_to_string(td.join("instruction.md")).unwrap_or_default();
+            (cfg, inst)
+        })
+        .await
+        .unwrap_or_default();
+        let arc = Arc::new(loaded);
+        self.task_cache
+            .entry(task_dir.to_path_buf())
+            .or_insert_with(|| arc.clone())
+            .clone()
     }
 
     async fn execute_once(
@@ -286,9 +284,9 @@ impl TrialQueue {
             step_results: Vec::new(),
         };
 
-        let task_cfg = TaskConfig::from_dir(&task_dir).unwrap_or_default();
-        let instruction =
-            std::fs::read_to_string(task_dir.join("instruction.md")).unwrap_or_default();
+        let cached_task = self.load_task_cached(&task_dir).await;
+        let task_cfg = &cached_task.0;
+        let instruction = &cached_task.1;
 
         // Environment setup
         let env = self.backend.create(&task_cfg.environment, id.to_string());
@@ -320,7 +318,7 @@ impl TrialQueue {
         let ag_start = Utc::now();
         let agent_res = agent
             .run_in_trial(
-                &instruction,
+                instruction,
                 env.as_ref(),
                 &task_dir,
                 &trial_dir,
@@ -392,9 +390,85 @@ impl TrialQueue {
         .await;
         tr
     }
+}
+
+pub struct TrialQueue {
+    inner: Arc<TrialQueueInner>,
+}
+
+impl TrialQueue {
+    pub fn new(
+        n_concurrent: usize,
+        retry_config: RetryConfig,
+        backend: EnvironmentBackend,
+    ) -> Self {
+        raise_nofile_limit();
+        let n = n_concurrent.max(1);
+        Self {
+            inner: Arc::new(TrialQueueInner {
+                n_concurrent: n,
+                retry_config,
+                global_sem: Arc::new(Semaphore::new(n)),
+                agent_limits: DashMap::new(),
+                agent_sems: DashMap::new(),
+                task_cache: DashMap::new(),
+                backend,
+                log_actor: Some(BoundedLogActor::spawn(128)),
+            }),
+        }
+    }
+
+    pub fn validate_agent_pool(&self, config: &TrialConfig) -> Result<Option<Arc<Semaphore>>> {
+        self.inner.validate_agent_pool(config)
+    }
+
+    pub async fn run_trial(&self, config: TrialConfig) -> Result<TrialResult> {
+        let agent_sem = self.inner.validate_agent_pool(&config)?;
+        let permit = self.inner.global_sem.clone().acquire_owned().await?;
+        self.inner
+            .run_trial_with_permit(config, agent_sem, permit)
+            .await
+    }
+
+    pub async fn run_batch(&self, configs: Vec<TrialConfig>) -> Result<Vec<TrialResult>> {
+        let total = configs.len();
+        let mut agent_sems = Vec::with_capacity(total);
+        for c in &configs {
+            agent_sems.push(self.inner.validate_agent_pool(c)?);
+        }
+
+        let mut results: Vec<Option<TrialResult>> = vec![None; total];
+        let mut set: JoinSet<(usize, Result<TrialResult>)> = JoinSet::new();
+        let max_in_flight = self.inner.n_concurrent;
+
+        for (idx, (cfg, agent_sem)) in configs.into_iter().zip(agent_sems).enumerate() {
+            let permit = self.inner.global_sem.clone().acquire_owned().await?;
+            let inner = self.inner.clone();
+            set.spawn(async move {
+                let res = inner.run_trial_with_permit(cfg, agent_sem, permit).await;
+                (idx, res)
+            });
+            while set.len() >= max_in_flight {
+                if let Some(joined) = set.join_next().await {
+                    let (i, r) = joined?;
+                    results[i] = Some(r?);
+                }
+            }
+        }
+
+        while let Some(joined) = set.join_next().await {
+            let (i, r) = joined?;
+            results[i] = Some(r?);
+        }
+
+        results
+            .into_iter()
+            .map(|o| o.ok_or_else(|| anyhow!("missing trial result")))
+            .collect()
+    }
 
     pub fn n_concurrent(&self) -> usize {
-        self.n_concurrent
+        self.inner.n_concurrent
     }
 }
 
@@ -465,11 +539,27 @@ pub async fn run_job(
         config.agents.clone()
     };
 
+    let mut unique_paths: Vec<PathBuf> =
+        config.tasks.iter().filter_map(|t| t.path.clone()).collect();
+    unique_paths.sort();
+    unique_paths.dedup();
+    let digest_map: HashMap<PathBuf, String> = tokio::task::spawn_blocking(move || {
+        unique_paths
+            .into_par_iter()
+            .map(|p| {
+                let d = compute_dir_digest(&p).unwrap_or_default();
+                (p, d)
+            })
+            .collect()
+    })
+    .await?;
+
     for t in &config.tasks {
         let digest = t
             .path
             .as_deref()
-            .and_then(|p| compute_dir_digest(p).ok())
+            .and_then(|p| digest_map.get(p))
+            .cloned()
             .unwrap_or_default();
         lock_tasks.push(TaskLockEntry {
             name: t.display_name(),
