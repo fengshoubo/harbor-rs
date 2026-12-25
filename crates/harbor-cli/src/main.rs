@@ -7,7 +7,8 @@ use harbor_core::{
 };
 use harbor_lint::lint_path;
 use harbor_orchestrator::{
-    raise_nofile_limit, run_job, run_orchestrator_scale_bench, EnvironmentBackend,
+    discover_task_dirs, raise_nofile_limit, run_job, run_orchestrator_scale_bench,
+    EnvironmentBackend,
 };
 use harbor_runtime::{
     environment_options_schema, list_environments, DockerClient, MockEnvironment,
@@ -51,6 +52,9 @@ enum Commands {
     /// Run high-concurrency orchestrator benchmark (native Rust proof).
     #[command(name = "bench-orchestrator")]
     BenchOrchestrator(BenchOrchArgs),
+    /// Start a stateless high-throughput OpenAI-compatible mock LLM endpoint for rollout stress testing.
+    #[command(name = "mock-llm")]
+    MockLlm(MockLlmArgs),
     /// Placeholder / forward-compatible subcommands for full CLI parity.
     #[command(visible_alias = "trials")]
     Trial(GenericSub),
@@ -99,6 +103,14 @@ struct RunArgs {
     n_concurrent: usize,
     #[arg(short = 'k', long = "n-attempts", default_value_t = 1)]
     n_attempts: usize,
+    #[arg(long = "limit")]
+    limit: Option<usize>,
+    #[arg(long = "api-base")]
+    api_base: Option<String>,
+    #[arg(long = "max-episodes", default_value_t = 10)]
+    max_episodes: usize,
+    #[arg(long = "mock-delay-ms", default_value_t = 2)]
+    mock_delay_ms: u64,
     #[arg(long = "jobs-dir", default_value = "jobs")]
     jobs_dir: PathBuf,
     #[arg(long = "job-name")]
@@ -204,6 +216,24 @@ struct BenchOrchArgs {
 }
 
 #[derive(Args, Debug)]
+struct MockLlmArgs {
+    #[arg(long = "host", default_value = "127.0.0.1")]
+    host: String,
+    #[arg(long = "port", default_value_t = 18500)]
+    port: u16,
+    #[arg(long = "turns", default_value_t = 5)]
+    turns: usize,
+    #[arg(long = "latency-ms", default_value_t = 10)]
+    latency_ms: u64,
+    #[arg(long = "payload-bytes", default_value_t = 800)]
+    payload_bytes: usize,
+    #[arg(long = "prompt-tokens-base", default_value_t = 420)]
+    prompt_tokens_base: u64,
+    #[arg(long = "completion-tokens-per-turn", default_value_t = 214)]
+    completion_tokens_per_turn: u64,
+}
+
+#[derive(Args, Debug)]
 struct GenericSub {
     #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
     args: Vec<String>,
@@ -217,13 +247,43 @@ async fn exec_run(args: RunArgs) -> Result<()> {
     raise_nofile_limit();
     let task_path = args
         .path
-        .ok_or_else(|| anyhow!("--path <task_dir> is required for local runs"))?;
-    let agent_cfg = AgentConfig {
+        .ok_or_else(|| anyhow!("--path <task_or_dataset_dir> is required for local runs"))?;
+    let task_dirs = discover_task_dirs(&task_path, args.limit);
+    if task_dirs.is_empty() {
+        return Err(anyhow!(
+            "No Harbor tasks (task.toml) found under {}",
+            task_path.display()
+        ));
+    }
+
+    let mut agent_cfg = AgentConfig {
         name: Some(args.agent.clone()),
         model_name: args.model.clone(),
         ..Default::default()
     };
+    if matches!(
+        args.agent.as_str(),
+        "terminus-2" | "terminus-1" | "terminus"
+    ) {
+        if let Some(ref base) = args.api_base {
+            agent_cfg
+                .kwargs
+                .insert("api_base".to_string(), serde_json::json!(base));
+        }
+        agent_cfg.kwargs.insert(
+            "max_episodes".to_string(),
+            serde_json::json!(args.max_episodes),
+        );
+    }
     validate_agent_kwargs(&args.agent, &agent_cfg.kwargs)?;
+
+    let tasks: Vec<TaskRefConfig> = task_dirs
+        .into_iter()
+        .map(|p| TaskRefConfig {
+            path: Some(p),
+            ..Default::default()
+        })
+        .collect();
 
     let cfg = JobConfig {
         job_name: args.job_name,
@@ -241,16 +301,13 @@ async fn exec_run(args: RunArgs) -> Result<()> {
             ..Default::default()
         },
         agents: vec![agent_cfg],
-        tasks: vec![TaskRefConfig {
-            path: Some(task_path),
-            ..Default::default()
-        }],
+        tasks,
         ..Default::default()
     };
 
     let backend = match args.env.as_str() {
         "mock" => EnvironmentBackend::Mock(Arc::new(MockEnvironment {
-            start_delay: Duration::from_millis(1),
+            start_delay: Duration::from_millis(args.mock_delay_ms),
             exec_delay: Duration::from_millis(1),
             stop_delay: Duration::from_millis(1),
             reward_value: "1".to_string(),
@@ -277,6 +334,133 @@ async fn exec_run(args: RunArgs) -> Result<()> {
             res.stats.n_errors
         );
     }
+    Ok(())
+}
+
+async fn run_mock_llm(args: MockLlmArgs) -> Result<()> {
+    use axum::{
+        extract::State,
+        routing::{get, post},
+        Json, Router,
+    };
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    #[derive(Clone)]
+    struct MockState {
+        turns: usize,
+        latency_ms: u64,
+        pad: String,
+        prompt_base: u64,
+        comp_tokens: u64,
+        requests: Arc<AtomicU64>,
+        prompt_tokens_total: Arc<AtomicU64>,
+        comp_tokens_total: Arc<AtomicU64>,
+    }
+
+    let pad = "a".repeat(args.payload_bytes.saturating_sub(180));
+    let state = MockState {
+        turns: args.turns.max(1),
+        latency_ms: args.latency_ms,
+        pad,
+        prompt_base: args.prompt_tokens_base,
+        comp_tokens: args.completion_tokens_per_turn,
+        requests: Arc::new(AtomicU64::new(0)),
+        prompt_tokens_total: Arc::new(AtomicU64::new(0)),
+        comp_tokens_total: Arc::new(AtomicU64::new(0)),
+    };
+
+    let app = Router::new()
+        .route(
+            "/health",
+            get(|| async { Json(serde_json::json!({"status": "ok", "mock_llm": true})) }),
+        )
+        .route(
+            "/stats",
+            get(|State(st): State<MockState>| async move {
+                Json(serde_json::json!({
+                    "total_requests": st.requests.load(Ordering::Relaxed),
+                    "total_prompt_tokens": st.prompt_tokens_total.load(Ordering::Relaxed),
+                    "total_completion_tokens": st.comp_tokens_total.load(Ordering::Relaxed),
+                    "turns_per_rollout": st.turns,
+                    "latency_ms": st.latency_ms,
+                }))
+            }),
+        )
+        .route(
+            "/stats/reset",
+            post(|State(st): State<MockState>| async move {
+                st.requests.store(0, Ordering::Relaxed);
+                st.prompt_tokens_total.store(0, Ordering::Relaxed);
+                st.comp_tokens_total.store(0, Ordering::Relaxed);
+                Json(serde_json::json!({"reset": true}))
+            }),
+        )
+        .route(
+            "/v1/chat/completions",
+            post(
+                |State(st): State<MockState>, Json(req): Json<serde_json::Value>| async move {
+                    if st.latency_ms > 0 {
+                        tokio::time::sleep(Duration::from_millis(st.latency_ms)).await;
+                    }
+                    let asst_turns = req["messages"]
+                        .as_array()
+                        .map(|ms| {
+                            ms.iter()
+                                .filter(|m| m["role"].as_str() == Some("assistant"))
+                                .count()
+                        })
+                        .unwrap_or(0);
+                    let done = asst_turns + 1 >= st.turns;
+                    let cmd = if asst_turns == 0 {
+                        "mkdir -p /app && pwd"
+                    } else if asst_turns + 2 == st.turns {
+                        "echo 'hello harbor' > /app/hello.txt && ls -la /app"
+                    } else {
+                        "echo step-ok"
+                    };
+                    let content_json = serde_json::json!({
+                        "analysis": format!("Simulated trajectory turn {}/{}: {}", asst_turns + 1, st.turns, st.pad),
+                        "plan": if done { "Task complete; finalize output." } else { "Execute next shell command and inspect output." },
+                        "commands": if done {
+                            serde_json::json!([])
+                        } else {
+                            serde_json::json!([{ "keystrokes": format!("{cmd}\n"), "duration": 0.1 }])
+                        },
+                        "task_complete": done,
+                    });
+                    let pt = st.prompt_base + (asst_turns as u64) * 180;
+                    let ct = st.comp_tokens;
+                    st.requests.fetch_add(1, Ordering::Relaxed);
+                    st.prompt_tokens_total.fetch_add(pt, Ordering::Relaxed);
+                    st.comp_tokens_total.fetch_add(ct, Ordering::Relaxed);
+
+                    Json(serde_json::json!({
+                        "id": format!("chatcmpl-mock-{}", asst_turns + 1),
+                        "object": "chat.completion",
+                        "model": req["model"].as_str().unwrap_or("mock/terminus-2"),
+                        "choices": [{
+                            "index": 0,
+                            "message": {
+                                "role": "assistant",
+                                "content": content_json.to_string(),
+                            },
+                            "finish_reason": "stop"
+                        }],
+                        "usage": {
+                            "prompt_tokens": pt,
+                            "completion_tokens": ct,
+                            "total_tokens": pt + ct,
+                        }
+                    }))
+                },
+            ),
+        )
+        .with_state(state);
+
+    let addr = format!("{}:{}", args.host, args.port);
+    let listener = tokio::net::TcpListener::bind(&addr).await?;
+    println!("Mock LLM endpoint listening on http://{addr}/v1/chat/completions (turns={}, latency={}ms, payload={}B)", args.turns, args.latency_ms, args.payload_bytes);
+    axum::serve(listener, app).await?;
     Ok(())
 }
 
@@ -311,6 +495,7 @@ fn scaffold_task(name: &str, base: &PathBuf) -> Result<()> {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    raise_nofile_limit();
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
@@ -420,6 +605,7 @@ async fn main() -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&rep)?);
             Ok(())
         }
+        Commands::MockLlm(args) => run_mock_llm(args).await,
         Commands::Version(_) => {
             println!("{HARBOR_VERSION}");
             Ok(())

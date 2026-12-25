@@ -7,7 +7,7 @@ use anyhow::{anyhow, Result};
 use chrono::Utc;
 use dashmap::DashMap;
 use futures::future::join_all;
-use harbor_agents::create_agent;
+use harbor_agents::create_agent_with_kwargs;
 use harbor_core::metrics::{compute_pass_at_k_by_evals, mean};
 use harbor_core::security::compute_dir_digest;
 use harbor_core::{
@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::num::NonZeroUsize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, Semaphore};
@@ -307,14 +307,26 @@ impl TrialQueue {
             finished_at: Some(Utc::now()),
         });
 
-        // Agent setup & execution
-        let agent = create_agent(&agent_name, config.agent.model_name.clone());
+        // Agent setup & execution (passes trial_dir so Terminus-2 persists real ATIF-v2 trajectory.json)
+        let agent = create_agent_with_kwargs(
+            &agent_name,
+            config.agent.model_name.clone(),
+            Some(&config.agent.kwargs),
+        );
         let _apermit = match agent_sem {
             Some(ref s) => s.acquire().await.ok(),
             None => None,
         };
         let ag_start = Utc::now();
-        let agent_res = agent.run(&instruction, env.as_ref(), &task_dir).await;
+        let agent_res = agent
+            .run_in_trial(
+                &instruction,
+                env.as_ref(),
+                &task_dir,
+                &trial_dir,
+                &id.to_string(),
+            )
+            .await;
         tr.agent_execution = Some(TimingInfo {
             started_at: Some(ag_start),
             finished_at: Some(Utc::now()),
@@ -368,10 +380,16 @@ impl TrialQueue {
                 ),
             );
         }
-        let _ = std::fs::create_dir_all(&trial_dir);
-        if let Ok(json) = serde_json::to_string_pretty(&tr) {
-            let _ = std::fs::write(trial_dir.join("result.json"), json);
-        }
+        // Persist result.json off the async reactor thread so 1000+ concurrent disk writes never stall
+        let result_json = serde_json::to_vec(&tr).ok();
+        let td_clone = trial_dir.clone();
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = std::fs::create_dir_all(&td_clone);
+            if let Some(bytes) = result_json {
+                let _ = std::fs::write(td_clone.join("result.json"), bytes);
+            }
+        })
+        .await;
         tr
     }
 
@@ -387,6 +405,39 @@ fn make_exc(etype: &str, msg: String) -> ExceptionInfo {
         exception_traceback: String::new(),
         occurred_at: Utc::now(),
     }
+}
+
+/// Discover task directories containing `task.toml` (supports single task or dataset root with 1,000+ tasks).
+pub fn discover_task_dirs(root: &Path, limit: Option<usize>) -> Vec<PathBuf> {
+    if root.join("task.toml").exists() {
+        return vec![root.to_path_buf()];
+    }
+    let mut found = Vec::new();
+    fn walk(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+        if depth > 4 {
+            return;
+        }
+        let Ok(rd) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for p in entries {
+            if !p.is_dir() {
+                continue;
+            }
+            if p.join("task.toml").exists() {
+                out.push(p);
+            } else {
+                walk(&p, depth + 1, out);
+            }
+        }
+    }
+    walk(root, 0, &mut found);
+    if let Some(lim) = limit {
+        found.truncate(lim);
+    }
+    found
 }
 
 /// Run a complete Job, write `job.lock` and `result.json`, and return aggregated `JobResult`.

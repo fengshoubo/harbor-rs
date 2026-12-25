@@ -1,44 +1,46 @@
 # harbor-rs
 
-[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [压测对比报告](docs/04-rust-vs-upstream-benchmark-report.md)
+[English](README.md) | [平滑切换指南](docs/MIGRATION.md) | [兼容性矩阵](docs/COMPATIBILITY.md) | [千级真实任务 Mock-LLM 压测报告](docs/06-real-llm-1000-tasks-benchmark.md)
 
 `harbor-framework/harbor`（`v0.31.0`，commit `40e9424`）的高性能 Rust 重写版本与无缝加速引擎。
 
-## 实测性能对比（`harbor-rs` vs 原版 Python `harbor v0.31.0`）
+## 1. 真实千级 Harbor 任务 + HTTP Mock-LLM + ATIF v2 轨迹落盘压测
 
-测试环境：Linux 6.8，32 核 CPU，125 GiB RAM，Docker 29.1.3：
+使用官方注册表中的真实数据集 [`camel-ai/seta-env`](https://github.com/camel-ai/seta-env)（**1,376 个真实 Harbor 任务**，0 解析错误），直连本地 HTTP OpenAI 兼容 Mock-LLM（`harbor mock-llm`：5 轮对话/任务，10 ms/轮延迟，4,635 B 响应体，统计特征提取自本机真实轨迹但不含任何私有文本），真实执行多轮 Terminus-2 HTTP 请求、沙箱命令及 **`ATIF-v2.0` `agent/trajectory.json` + `result.json` + `reward.txt` 落盘**：
+
+| 测试场景 | 原版 Python (`v0.31.0`) | `harbor-rs` (Rust) | 实测提升 |
+|---|---:|---:|---:|
+| **1,000 真实任务 @ `c=500`**（5,000 次 LLM 请求，27 MB 落盘） | 33.256 s（30.1 r/s，150.4 QPS） | **0.608 s（1,645.4 r/s，8,227.1 QPS）** | **54.7× 提速** |
+| 峰值内存 RSS（1,000 任务 @ `c=500`） | 389.7 MB | **99.8 MB** | **省 3.9× 内存** |
+| **全量 1,376 真实任务 @ `c=1,376`**（6,880 次 LLM 请求，37 MB 落盘） | `c=500` 已达 1,012 FD 逼近上限 | **0.918 s（1,499.4 r/s，7,496.9 QPS，0 错）** | **自动提升 FD** |
+| **5,000 真实 rollout @ `c=2,000`**（25,000 次 LLM 请求，135 MB 落盘） | 触及 FD 上限 | **2.525 s（1,980.0 r/s，9,900.2 QPS，0 错）** | **2,485 万 Token 记账** |
+| **64 个真实 Docker 容器 + 5 轮 Mock-LLM + `test.sh`** | 无 `docker compose` 失败（28 网络上限） | **8.803 s（64/64 reward=1.0，11.4 MB RSS）** | **免 Compose** |
+
+## 2. 合成控制面与 CLI 微基准对比
 
 | 指标 | 原版 Python (`v0.31.0`) | `harbor-rs` (Rust) | 提升倍数 |
 |---|---:|---:|---:|
-| 编排器单实例最大并发 | ~250–500（事件循环延迟 >1.3–2.6s） | **100,000**（延迟 84.8 ms，0 失败） | **≥200–400×** |
-| 编排器吞吐（50ms 模拟沙箱） | 132.75 trials/s | **293,750.84 trials/s** | **2,213×** |
-| 峰值打开文件句柄 (FD) | 510 (@ n=500) | **12** (@ n=100,000) | **≥8,300×** |
-| 编排器内存 (RSS) | 107.8 MB (@ n=500) | **7.1 MB** (@ 500) / **42.8 MB** (@ 100k) | **降低 15×** |
-| CLI 冷启动 (`--version` / `--help`) | 900.66 / 927.16 ms | **3.12 / 3.09 ms** | **289–300×** |
-| 并行静态 Lint (100 任务) | 89.25 tasks/s | **12,087.0 tasks/s** | **135.4×** |
-| `TrialResult` JSON 解析 (5,000 条) | 22,226.8 /s | **583,822.4 /s** | **26.3×** |
-| `harbor serve` 冷启动 | 2,311.9 ms | **51.87 ms** | **44.6×** |
-| `harbor serve` 空闲内存 | 172.2 MB | **10.5 MB** | **降低 16.4×** |
-| `harbor serve` 原始 keep-alive QPS | 1,554.4 QPS (@ c=50) | **55,209.3 QPS** (@ c=100) | **35.5×** |
-| `harbor serve` 高并发稳定性 | c=100–250 崩盘报错 | **c=1,000 零错误** | **≥10×** |
-| 本地 Docker 网络上限 | **28** 个桥接网络 | **65,534**（共享 `/16` / `none`，免 Compose） | **≥2,340×** |
+| 编排器纯调度并发（50ms 模拟沙箱） | ~250–500（延迟 >1.3–2.6s） | **100,000**（延迟 84.8 ms，0 错，12 FDs） | **≥200–400×** |
+| 编排器纯调度峰值吞吐 | 132.75 trials/s | **293,750.84 trials/s** | **2,213×** |
+| CLI 冷启动（`--version` / `--help`） | 900.66 / 927.16 ms | **3.12 / 3.09 ms** | **289–300×** |
+| 并行静态 Lint（100 任务） | 89.25 tasks/s | **12,087.0 tasks/s** | **135.4×** |
+| `TrialResult` JSON 解析（5,000 条） | 22,226.8 /s | **583,822.4 /s** | **26.3×** |
+| `harbor serve` 冷启动 / 空闲内存 | 2,311.9 ms / 172.2 MB | **51.87 ms / 10.5 MB** | **44.6× / 省 16.4×** |
+| `harbor serve` 原始 keep-alive QPS | 1,554.4 QPS（@ c=50） | **55,209.3 QPS**（@ c=100；c=1,000 零错） | **35.5×** |
+| 本地 Docker 网络上限 | **28** 个桥接网络 | **65,534**（共享 `/16` / `none`） | **≥2,340×** |
+
+## 坦诚的功能完备度与边界说明
+
+- **原生 Rust 已实现并实测通过 ✅**：核心 CLI（`run`、`job`、`init`、`lint`、`agent`、`environment`、`serve`、`view`、`mock-llm`、`bench-orchestrator`）、多轮 `terminus-2`（OpenAI 兼容 HTTP 接口）、真实 `ATIF-v2.0` 轨迹落盘、`oracle` / `nop`、直连 Unix Socket 的 Docker/Podman API（免 `docker compose`）、`harbor serve`（RFC 9457、`Idempotency-Key`、`/query`、`/mcp`、SQLite WAL `SCHEMA_VERSION = 1`）、`tar` 安全过滤、`pass@k`、RewardKit v0.31+ 聚合、PyO3 加速轮子。
+- **暂走 Python 桥接 / 后续路线图 🔌**：从 Dockerfile 现场 `/build` 镜像、多服务 `docker-compose.yaml` 与 egress sidecar、35+ 第三方云沙箱 Python SDK、45+ 已安装 CLI Agent 包装器（`claude-code`、`codex` 等）。如需上述能力，可保留 Python `harbor` 并调用 `harbor_rs.install_shim()`。
 
 ## 一键平滑安装与回滚
 
 ```bash
-# 安装并自动备份现有 Python harbor
 curl -fsSL https://raw.githubusercontent.com/fengshoubo/harbor-rs/main/scripts/install.sh | sh -s -- --backup-python
-
-# 如需回滚
+# 回滚
 curl -fsSL https://raw.githubusercontent.com/fengshoubo/harbor-rs/main/scripts/install.sh | sh -s -- --uninstall
 ```
-
-## 核心特性
-
-1. **直连 Docker/Podman Socket 池化引擎**：彻底摆脱 `docker compose` CLI 子进程依赖，突破 Docker 默认 28–31 个桥接子网池上限。
-2. **十万级并发编排器**：Tokio 多线程 work-stealing + 自动提升 `RLIMIT_NOFILE` + 有界 FD 异步日志 Actor（LRU 上限 128 FD）。
-3. **100% 协议兼容控制面 (`harbor serve`)**：Axum + SQLite WAL 批量合并写入 + 并发读连接池，复用原版 `SCHEMA_VERSION = 1` 表结构与视图，原版 Python `Harbor` SDK 无需任何改动即可直连（已通过 8/8 黑盒兼容测试）。
-4. **Python 混合加速扩展 (`harbor-rs`)**：基于 PyO3 构建原生 wheel，支持 `harbor_rs.install_shim()` 无缝加速原版热路径。
 
 ## 许可证
 

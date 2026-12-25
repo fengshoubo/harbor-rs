@@ -642,6 +642,7 @@ name = "harbor-cli"
 version = "0.31.0"
 dependencies = [
  "anyhow",
+ "axum",
  "clap",
  "harbor-agents",
  "harbor-core",
@@ -649,6 +650,7 @@ dependencies = [
  "harbor-orchestrator",
  "harbor-runtime",
  "harbor-server",
+ "serde",
  "serde_json",
  "tokio",
  "tracing-subscriber",

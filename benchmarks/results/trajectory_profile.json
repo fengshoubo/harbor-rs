@@ -1,0 +1,29 @@
+{
+  "local_v4_trajectory": {
+    "assistant_turns": 307,
+    "user_or_tool_turns": 381,
+    "total_line_bytes": 1754131,
+    "median_assistant_bytes": 2,
+    "mean_assistant_bytes": 644,
+    "p95_assistant_bytes": 4635,
+    "mean_user_or_tool_bytes": 2583
+  },
+  "upstream_terminus2_golden": {
+    "schema_version": "ATIF-v1.8",
+    "total_steps": 10,
+    "agent_steps": 7,
+    "final_metrics": {
+      "total_prompt_tokens": 7802,
+      "total_completion_tokens": 1030,
+      "total_cached_tokens": 0,
+      "total_cost_usd": 0.029804999999999998
+    }
+  },
+  "mock_llm_profile": {
+    "default_turns": 5,
+    "default_payload_bytes": 4635,
+    "prompt_tokens_base": 420,
+    "prompt_tokens_per_turn": 180,
+    "completion_tokens_per_turn": 214
+  }
+}
