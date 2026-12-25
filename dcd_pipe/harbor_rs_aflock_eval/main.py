@@ -21,6 +21,7 @@ import base64
 import hashlib
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -548,6 +549,56 @@ def _merge_info(raw_info: Any, harbor_meta: dict[str, Any]) -> str:
     return json.dumps(base, ensure_ascii=False)
 
 
+def _sleep_with_heartbeat(seconds: float, lifecycle: Any) -> None:
+    """Sleep in <=5s slices while heartbeating so long pull staggers/backoffs stay alive."""
+    deadline = time.monotonic() + max(0.0, seconds)
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(5.0, remaining))
+        if lifecycle is not None:
+            try:
+                lifecycle.heartbeat()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _stagger_delay_s(worker_index: int, num_workers: int, pull_stagger_s: float) -> float:
+    """Spread initial image pulls across workers to avoid registry proxy EOF storms."""
+    if pull_stagger_s <= 0 or num_workers <= 1:
+        return 0.0
+    base = (worker_index % num_workers) / float(num_workers) * pull_stagger_s
+    jitter = random.uniform(0.0, min(3.0, pull_stagger_s * 0.05))
+    return round(base + jitter, 3)
+
+
+def _pull_with_retry(
+    ctx: PipeContext,
+    image: str,
+    *,
+    max_attempts: int,
+    label: str,
+    row_id: str,
+) -> int:
+    """Pull a sandbox image with exponential backoff + jitter; returns attempt count used."""
+    attempts = max(1, int(max_attempts))
+    for attempt in range(1, attempts + 1):
+        try:
+            ctx.sandbox.pull(image, lifecycle=ctx.lifecycle)
+            return attempt
+        except Exception as exc:  # noqa: BLE001
+            if attempt >= attempts:
+                raise
+            wait_s = min(60.0, 5.0 * (2 ** (attempt - 1))) + random.uniform(0.5, 4.0)
+            ctx.reporter.log(
+                f"[harbor_real] {row_id}: {label} pull attempt {attempt}/{attempts} failed "
+                f"({type(exc).__name__}: {str(exc)[:180]}); retrying in {wait_s:.1f}s"
+            )
+            _sleep_with_heartbeat(wait_s, ctx.lifecycle)
+    return attempts
+
+
 def _run_one_real_task(
     row_id: str,
     row_data: Any,
@@ -562,6 +613,8 @@ def _run_one_real_task(
     container_cpus: float,
     keep_trajectory: bool,
     log_tail_chars: int,
+    pull_retries: int = 6,
+    pull_stagger_s: float = 0.0,
 ) -> dict[str, Any]:
     t_total = time.monotonic()
     pod_host = socket.gethostname()
@@ -618,9 +671,20 @@ def _run_one_real_task(
         meta["lint_issues"] = lint_issues[:10]
 
         # 2. Pull prebuilt official image OR build verbatim environment/Dockerfile
+        stagger_s = _stagger_delay_s(ctx.job.worker_index, ctx.job.num_workers, pull_stagger_s)
+        meta["pull_stagger_s"] = stagger_s
+        if environment_image and stagger_s > 0:
+            ctx.reporter.log(f"[harbor_real] {row_id}: staggering env pull by {stagger_s:.1f}s")
+            _sleep_with_heartbeat(stagger_s, ctx.lifecycle)
         t_build = time.monotonic()
         if environment_image:
-            ctx.sandbox.pull(environment_image, lifecycle=ctx.lifecycle)
+            meta["env_pull_attempts"] = _pull_with_retry(
+                ctx,
+                environment_image,
+                max_attempts=pull_retries,
+                label="env",
+                row_id=row_id,
+            )
             built_tag = environment_image
             meta["base_image"] = environment_image
             meta["image_source"] = "prebuilt_pull"
@@ -788,7 +852,13 @@ def _run_one_real_task(
             # 5b. Separate-mode verifier: pull official prebuilt image OR build tests/Dockerfile
             t_ver_build = time.monotonic()
             if verifier_image:
-                ctx.sandbox.pull(verifier_image, lifecycle=ctx.lifecycle)
+                meta["ver_pull_attempts"] = _pull_with_retry(
+                    ctx,
+                    verifier_image,
+                    max_attempts=pull_retries,
+                    label="verifier",
+                    row_id=row_id,
+                )
                 ver_built_tag = verifier_image
                 meta["verifier_image_source"] = "prebuilt_pull"
             else:
@@ -880,6 +950,8 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
     keep_trajectory = bool(ctx.inputs.get_config("keep_trajectory", True))
     log_tail_chars = int(ctx.inputs.get_config("log_tail_chars", 8000) or 8000)
     bin_override = str(ctx.inputs.get_config("harbor_bin_override", "") or "")
+    pull_retries = max(1, int(ctx.inputs.get_config("pull_retries", 6) or 6))
+    pull_stagger_s = max(0.0, float(str(ctx.inputs.get_config("pull_stagger_s", "0") or "0")))
 
     harbor_bin, harbor_version = _stage_harbor_bin(bin_override)
     out_infos: list[str] = []
@@ -898,6 +970,8 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
             container_cpus,
             keep_trajectory,
             log_tail_chars,
+            pull_retries=pull_retries,
+            pull_stagger_s=pull_stagger_s,
         )
         out_infos.append(_merge_info(infos[i], meta))
     return {"id": ids, "data": datas, "info": out_infos}

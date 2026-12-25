@@ -13,7 +13,9 @@ from harbor_rs_aflock_eval.main import (
     _parse_ctrf_json,
     _parse_reward,
     _parse_task_toml,
+    _pull_with_retry,
     _run_harbor_lint,
+    _stagger_delay_s,
     parse_aflock_ndjson,
 )
 
@@ -109,3 +111,41 @@ def test_tb4_task_toml_and_ctrf_parsers() -> None:
     summary, tests = _parse_ctrf_json(ctrf)
     assert summary == {"tests": 3, "passed": 2, "failed": 1, "skipped": 0, "pending": 0, "other": 0}
     assert len(tests) == 3 and tests[2] == {"name": "test_c", "status": "failed"}
+
+
+def test_stagger_and_pull_with_retry(monkeypatch) -> None:
+    import harbor_rs_aflock_eval.main as m
+
+    assert _stagger_delay_s(0, 1, 90.0) == 0.0
+    assert _stagger_delay_s(0, 8, 0.0) == 0.0
+    d_early = _stagger_delay_s(0, 16, 90.0)
+    d_late = _stagger_delay_s(15, 16, 90.0)
+    assert 0.0 <= d_early < d_late <= 95.0
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(m, "_sleep_with_heartbeat", lambda s, _lc: sleeps.append(s))
+    calls: list[str] = []
+
+    class _FakeSandbox:
+        def pull(self, image: str, lifecycle=None) -> None:
+            calls.append(image)
+            if len(calls) < 3:
+                raise RuntimeError("EOF")
+
+    class _FakeReporter:
+        def log(self, _msg: str) -> None:
+            pass
+
+    class _FakeLifecycle:
+        def heartbeat(self) -> None:
+            pass
+
+    class _FakeCtx:
+        sandbox = _FakeSandbox()
+        reporter = _FakeReporter()
+        lifecycle = _FakeLifecycle()
+
+    attempts = _pull_with_retry(_FakeCtx(), "img:latest", max_attempts=5, label="env", row_id="t1")  # type: ignore[arg-type]
+    assert attempts == 3
+    assert len(calls) == 3
+    assert len(sleeps) == 2

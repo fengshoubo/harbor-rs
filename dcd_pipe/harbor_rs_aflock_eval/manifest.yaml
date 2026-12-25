@@ -56,3 +56,11 @@ config:
     type: str
     default: ""
     label: Optional local path to harbor binary (for offline tests)
+  - name: pull_retries
+    type: int
+    default: 6
+    label: Max retry attempts for sandbox image pulls on transient registry errors
+  - name: pull_stagger_s
+    type: str
+    default: "0"
+    label: Max initial stagger window (seconds) across workers before pulling images
