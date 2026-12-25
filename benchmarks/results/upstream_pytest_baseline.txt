@@ -1,0 +1,1327 @@
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/fengshoubo/harbor_rust/.upstream/harbor
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, huggingface_hub-2.8.0, hypothesis-6.178.0, anyio-4.16.0, xdist-3.9.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 32/32 workers
+32 workers [16048 items]
+
+..ss..................................sssssssssss....................... [  0%]
+........................................................................ [  0%]
+...................................ssssssssssssssssss................... [  1%]
+........................................................................ [  1%]
+........................................................................ [  2%]
+........................................................................ [  2%]
+............ssssss...................................................... [  3%]
+................................ssssssssssssss.......................... [  3%]
+.................................................ssssssssssssss......... [  4%]
+......................sssssssssssssss................................... [  4%]
+...................................................................sssss [  4%]
+ssssssssssssssssssssssssssssssss........................................ [  5%]
+......................................s................................. [  5%]
+........................................................................ [  6%]
+.....................................................................sss [  6%]
+ssssssssssssssssssss.................................................... [  7%]
+.................................ssssssssssssss......................... [  7%]
+........................................................................ [  8%]
+.......................................ssssssssss....................... [  8%]
+..................ssssssssssss........................FF................ [  8%]
+.............................................................sssssssssss [  9%]
+ssssssss................................................................ [  9%]
+.......ss............................................................... [ 10%]
+..........................................F.....................s....... [ 10%]
+..................s....................................................s [ 11%]
+sssssssssssssssss....................................................... [ 11%]
+.............................................s.......................... [ 12%]
+........................................................................ [ 12%]
+........................................................................ [ 13%]
+...........F............................................................ [ 13%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 14%]
+...................................................................s.... [ 15%]
+........................................................................ [ 15%]
+..................................................s..................... [ 16%]
+........................................................................ [ 16%]
+........................................................................ [ 17%]
+......................................................................ss [ 17%]
+ssssssssssssssssss...................................................... [ 17%]
+................s...........................................ssssssssss.. [ 18%]
+.................................................FF..................... [ 18%]
+........................................................................ [ 19%]
+............................s........................................... [ 19%]
+........................................................................ [ 20%]
+..F.........................................s........................... [ 20%]
+..............s......................................................... [ 21%]
+............................s........................................... [ 21%]
+........................................................................ [ 21%]
+........................................................................ [ 22%]
+........................................................................ [ 22%]
+........................................................................ [ 23%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 24%]
+............................................F........................... [ 25%]
+........................................................................ [ 25%]
+........................................................................ [ 26%]
+..F................s.................................................... [ 26%]
+........................................................................ [ 26%]
+........................................................................ [ 27%]
+.F...................................................................... [ 27%]
+........................................................................ [ 28%]
+........................................................................ [ 28%]
+..............................................FFFFF..................... [ 29%]
+........................................................................ [ 29%]
+........................................................................ [ 30%]
+........................................................................ [ 30%]
+........................................................................ [ 30%]
+........................................................................ [ 31%]
+..........................................................F............. [ 31%]
+........................................................................ [ 32%]
+........................................................................ [ 32%]
+...............................................s........................ [ 33%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+........................................................................ [ 34%]
+........................................................................ [ 34%]
+........................................................................ [ 35%]
+........................................................................ [ 35%]
+........................................................................ [ 36%]
+........................................................................ [ 36%]
+........................................................................ [ 37%]
+............................FFFF........................................ [ 37%]
+........................................................................ [ 38%]
+........................................................................ [ 38%]
+..............................................F......................... [ 39%]
+..............................................F......................... [ 39%]
+........................................................................ [ 39%]
+........................................................................ [ 40%]
+........................................................................ [ 40%]
+........................................................................ [ 41%]
+.....................................................F.................. [ 41%]
+........................................................................ [ 42%]
+ss.....s..................................................F............. [ 42%]
+...........................FF........F........................FF......F. [ 43%]
+.......F......F...........F...................FFFF.........F........F... [ 43%]
+..........F..F.......F..F.............s.s............................... [ 43%]
+....F.FE.FE.FFE..sssssss..sss.F.sssssFsss.s..ssF.sss.sss.F..ssss..FF.... [ 44%]
+..........sssssssss..FF......sss....sssssssE.............EEsssss........ [ 44%]
+..........................................................FF............ [ 45%]
+E....E....E..FF..........................EEEEEE....EEEEE.FF......FEE..E. [ 45%]
+..EEEEFE...............EEEEE..FF.....EE...........EEEEEEEEEEEE...FFEEEEE [ 46%]
+......EEEE.EE........F.EE...............FF.................FF........... [ 46%]
+..............EEEEEEEEEE...............EEE..E............EEEEEE......... [ 47%]
+EE..........E..E...E.E.....EEE...E.....................................s [ 47%]
+s.......F.FF.........F...F....F...F....F....F.......FF.....F....F....F.. [ 48%]
+.......F...FF.FFFFF...FF..FsEFF...FFF.FF.FFF.....F....F.FFF..FF.....FFF. [ 48%]
+..F.F.FF...Fs..F.F...FE.F......F.F.sE...F..FF..F...E..F..EF.E.F..F.....E [ 48%]
+F....F....F...F......F..F...........F.........Es...F...s.....F..EEFF.s.. [ 49%]
+..EEE..........sFsFFFFsssssFFFFE...........FF...s.EE.s.......FFF........ [ 49%]
+FFFFFFF...........EE....FFFFFF....FFFFEEE.........F.FF.F..F.....E.....F. [ 50%]
+..................FF......F.................sFF....F..F..F.F..E......F.. [ 50%]
+.s.s.....s...............................F...........ss................. [ 51%]
+...........s..................................................s......... [ 51%]
+.F....F......FF.....................F.................ssssssss.........F [ 52%]
+F..ssssssssssF.F........sssssss.......ss............ss..........ssssssss [ 52%]
+sssssss.F.......................s......s.....................s.......... [ 52%]
+........................................................................ [ 53%]
+.s...................................................................... [ 53%]
+.......s.........s................................s............s..s..... [ 54%]
+.....s......................................s......................s.... [ 54%]
+....................Fss.........F.....F.....F..........F................ [ 55%]
+......................................................s................. [ 55%]
+........................................................................ [ 56%]
+.........................................................s...........s.. [ 56%]
+........................................................................ [ 56%]
+........................................................................ [ 57%]
+.............................s.......................................... [ 57%]
+...............................................................F........ [ 58%]
+..........................................................s............. [ 58%]
+........................................................................ [ 59%]
+......................Fs...............................................s [ 59%]
+.......................................................F................ [ 60%]
+..........................................s............................. [ 60%]
+........................................................................ [ 61%]
+........................................................................ [ 61%]
+..............................s.............................F.......F..F [ 61%]
+...F.F................F........F...F.......F....F.......F...F....F.F.... [ 62%]
+.F.FF.F..F.....F.F.F.F...F..Fs....F.......F.........F........F........F. [ 62%]
+....F......F...F....F..F.....F.....F......F.........F................... [ 63%]
+.....F.................................................................. [ 63%]
+............................................F....................ss..... [ 64%]
+......sss.....s......................................................... [ 64%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 65%]
+........................................................................ [ 66%]
+........................................................................ [ 66%]
+........................................................................ [ 67%]
+........................................................................ [ 67%]
+.....sssssssss.sssssssssss.ssssssssssssss.ssssssss.sssssssssssss.ssss... [ 68%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 69%]
+..................................................s..................... [ 69%]
+........................................................................ [ 70%]
+................F..F...F................................................ [ 70%]
+........................................................................ [ 71%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 72%]
+........................................................................ [ 73%]
+.............................................F..F.....F....F...F..F..F.. [ 73%]
+.F.F..F.....F.........F...........F.......F...F.....F.......F..F...F...F [ 74%]
+.....F.......F......F...............................F................... [ 74%]
+.......................F................................................ [ 74%]
+........F...........................................F...F......F......F. [ 75%]
+.............................s..ssss..ss...ssss...sss..F..s....F.....F.. [ 75%]
+F.......F........F.......F.F....ss..F..F........F.......s....s.s........ [ 76%]
+..........................s.s..s........................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 77%]
+........................................................................ [ 78%]
+........................................................................ [ 78%]
+..............E...E....E....E.E......E..E.....E..EE..E.E.E...E....E.E... [ 78%]
+E..EE..EE.E.E.E..E..EE..EE..E.E........EEE.E....EE.........F............ [ 79%]
+.............................E.....E...................E........EEEEEEEE [ 79%]
+EEEEEEEEEEE...........E.......................E...............F......... [ 80%]
+.............................................F.....F...F....F........F.. [ 80%]
+..................F...............F...........F......F.....F............ [ 81%]
+......F.................F............................................... [ 81%]
+........................................................................ [ 82%]
+...............F.......F................................................ [ 82%]
+................s....s...............................F.................. [ 83%]
+........................................................................ [ 83%]
+.............F...............................F..F...................F... [ 83%]
+......................F..............F..........................F....... [ 84%]
+....................................F..........F..........F............. [ 84%]
+.E.EE..EEEE.EEEEEEEE..EE.E.EEEEFEEEEEEEEEEEEEEEE..EEEEEEEE.........F.... [ 85%]
+......F................................................................. [ 85%]
+........................................................................ [ 86%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 87%]
+...................................................ss.s................. [ 87%]
+........................................................................ [ 88%]
+........................................................................ [ 88%]
+......................s................................................. [ 89%]
+........................................................................ [ 89%]
+..................................................................ss.... [ 90%]
+........................................................................ [ 90%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+..................................................................s.ss.s [ 92%]
+.sssss.s.ss.ss...F....F...F............F............F....s.s.F.ss....F.s [ 93%]
+Fs..ss.ssss.F.ss..s..ssssssFssF.sss.ssFFF.F.FFF.F.FFF.FFFsF.ss..Fs.FsF.F [ 93%]
+FssFFsFsFFssssssssFs..sss.FssFF.FFF.sFF...FF.F..FFF..FFFFFFFFFFFFF.FFsF. [ 94%]
+Fs.FFF.FFF.FF...F.F..F.....F.F..F..F....F...F.F......F.............F.... [ 94%]
+..............F......................................................... [ 95%]
+........................................................................ [ 95%]
+......................................................ss................ [ 96%]
+.............................................................F.......... [ 96%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 97%]
+........................................................................ [ 98%]
+........................................................................ [ 98%]
+........................................................................ [ 99%]
+........................................................................ [ 99%]
+................................................................         [100%]
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/_pytest/python.py:144: 32 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/_pytest/python.py:144: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.
+  Test: tests/unit/agents/installed/test_native_configuration_overrides.py::test_codex_native_provider_and_credential_channel_survive_common_overrides, argvalues type: product
+  Please convert to a list or tuple.
+  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)
+
+.venv/lib/python3.12/site-packages/_pytest/python.py:144: 32 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/_pytest/python.py:144: PytestRemovedIn10Warning: Passing a non-Collection iterable to parametrize is deprecated.
+  Test: tests/unit/agents/installed/test_native_configuration_overrides.py::test_grok_common_overrides_only_replace_selected_native_fields, argvalues type: product
+  Please convert to a list or tuple.
+  See https://docs.pytest.org/en/stable/deprecations.html#parametrize-iterators
+    metafunc.parametrize(*marker.args, **marker.kwargs, _param_mark=marker)
+
+tests/unit/agents/computer_1/test_tinker_routing.py: 1 warning
+tests/unit/agents/installed/test_fabric.py: 1 warning
+tests/unit/agents/installed/test_claude_code_trajectory.py: 1 warning
+tests/unit/agents/installed/test_error_patterns.py: 1 warning
+tests/unit/agents/installed/test_antigravity_cli.py: 2 warnings
+tests/unit/adapters/test_tau3_bench.py: 1 warning
+tests/unit/agents/installed/test_agent_skills.py: 1 warning
+tests/unit/agents/installed/test_gemini_cli.py: 1 warning
+tests/unit/agents/installed/test_catalog_model_routing.py: 1 warning
+tests/unit/agents/installed/test_disable_web_search.py: 1 warning
+tests/unit/agents/installed/test_copilot_cli_acp.py: 1 warning
+tests/unit/agents/installed/test_copilot_sdk.py: 1 warning
+tests/unit/agents/installed/test_code_puppy.py: 1 warning
+tests/unit/agents/installed/test_cortex_code_run.py: 1 warning
+tests/unit/agents/installed/test_hermes_provider_routing.py: 1 warning
+tests/unit/agents/installed/test_grok_build.py: 1 warning
+tests/unit/agents/installed/test_deerflow.py: 1 warning
+tests/unit/agents/installed/test_langgraph_agent.py: 2 warnings
+tests/unit/agents/installed/test_eve.py: 1 warning
+tests/unit/agents/installed/test_codex_auth.py: 1 warning
+tests/unit/agents/installed/test_fabric_prerequisites.py: 1 warning
+tests/unit/agents/installed/test_mini_swe_agent.py: 1 warning
+tests/unit/agents/installed/test_native_model_connection.py: 1 warning
+tests/unit/agents/installed/test_langgraphjs_runner.py: 1 warning
+tests/unit/agents/installed/test_opaque_litellm_credentials.py: 1 warning
+tests/unit/agents/installed/test_opencode_mcp.py: 1 warning
+tests/unit/agents/installed/test_model_routing_matrix.py: 1 warning
+tests/unit/agents/installed/test_muse_code.py: 1 warning
+tests/unit/agents/installed/test_kimi_cli.py: 1 warning
+tests/unit/agents/installed/test_claude_code_instruction_handoff.py: 1 warning
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:926: PytestDeprecationWarning: Overriding the "event_loop_policy" fixture is deprecated and will be removed in a future version of pytest-asyncio. Use the "pytest_asyncio_loop_factories" hook to customize event loop creation.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri' on TypedDict class '_DeviceCode' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error' on TypedDict class '_AccessTokenPoll' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_type_sku', 'chat_enabled', 'endpoints' on TypedDict class '_CopilotUserPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'device_code', 'user_code', 'verification_uri', 'expires_in', 'interval' on TypedDict class '_DeviceCodePayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'access_token', 'error', 'error_description', 'interval' on TypedDict class '_AccessTokenPollPayload' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'login' on TypedDict class '_GithubUserPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-deepseek/deepseek-chat-DEEPSEEK_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-openai]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/agents/test_aws_model_credentials.py::test_actual_litellm_request_authentication[None]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'api' on TypedDict class '_CopilotEndpointsPayload' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py: 2 warnings
+tests/unit/agents/test_endpoint_reporting.py: 4 warnings
+tests/unit/agents/test_provider_endpoints.py: 4 warnings
+tests/unit/agents/test_aws_model_credentials.py: 2 warnings
+tests/unit/llms/test_anthropic_caching.py: 1 warning
+tests/unit/llms/test_litellm_config.py: 2 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'index', 'text_offset' on TypedDict class 'ChatCompletionThinkingBlock' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py: 2 warnings
+tests/unit/agents/test_endpoint_reporting.py: 4 warnings
+tests/unit/agents/test_provider_endpoints.py: 4 warnings
+tests/unit/agents/test_aws_model_credentials.py: 2 warnings
+tests/unit/llms/test_anthropic_caching.py: 1 warning
+tests/unit/llms/test_litellm_config.py: 2 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'index', 'text_offset' on TypedDict class 'ChatCompletionRedactedThinkingBlock' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py: 2 warnings
+tests/unit/agents/test_endpoint_reporting.py: 4 warnings
+tests/unit/agents/test_provider_endpoints.py: 4 warnings
+tests/unit/agents/test_aws_model_credentials.py: 2 warnings
+tests/unit/llms/test_anthropic_caching.py: 1 warning
+tests/unit/llms/test_litellm_config.py: 2 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'type', 'text' on TypedDict class 'ChatCompletionReasoningTextBlock' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py: 2 warnings
+tests/unit/agents/test_endpoint_reporting.py: 4 warnings
+tests/unit/agents/test_provider_endpoints.py: 4 warnings
+tests/unit/agents/test_aws_model_credentials.py: 2 warnings
+tests/unit/llms/test_anthropic_caching.py: 1 warning
+tests/unit/llms/test_litellm_config.py: 2 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'summary', 'content' on TypedDict class 'ChatCompletionReasoningItem' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-mistral/test-model-MISTRAL_API_KEY]
+tests/unit/agents/installed/test_vibe.py::TestVibeConfig::test_model_id_strips_provider_prefix
+tests/unit/agents/test_endpoint_estimates.py::test_adapter_constructed_routes_still_receive_a_required_url[vibe-mistral/devstral-small-latest-MISTRAL_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-mistral]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[mistral-mistral/mistral-small-latest-https://api.mistral.ai/v1/chat/completions]
+tests/unit/agents/test_agent_credential_requirements.py::test_vibe_custom_key_name_and_explicit_override
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'api_base', 'drop_params', 'allowed_openai_params', 'custom_llm_provider' on TypedDict class 'MistralRequestRouting' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-mistral/test-model-MISTRAL_API_KEY]
+tests/unit/agents/installed/test_vibe.py::TestVibeConfig::test_model_id_strips_provider_prefix
+tests/unit/agents/test_endpoint_estimates.py::test_adapter_constructed_routes_still_receive_a_required_url[vibe-mistral/devstral-small-latest-MISTRAL_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-mistral]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[mistral-mistral/mistral-small-latest-https://api.mistral.ai/v1/chat/completions]
+tests/unit/agents/test_agent_credential_requirements.py::test_vibe_custom_key_name_and_explicit_override
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'prompt_cache_key' on TypedDict class 'MistralCacheKeyParams' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-mistral/test-model-MISTRAL_API_KEY]
+tests/unit/agents/installed/test_vibe.py::TestVibeConfig::test_model_id_strips_provider_prefix
+tests/unit/agents/test_endpoint_estimates.py::test_adapter_constructed_routes_still_receive_a_required_url[vibe-mistral/devstral-small-latest-MISTRAL_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-mistral]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[mistral-mistral/mistral-small-latest-https://api.mistral.ai/v1/chat/completions]
+tests/unit/agents/test_agent_credential_requirements.py::test_vibe_custom_key_name_and_explicit_override
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'reasoning_effort' on TypedDict class 'MistralReasoningEffortParams' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/installed/test_aider_base_url.py::test_selected_base_url_reaches_litellm_request[False-mistral/test-model-MISTRAL_API_KEY]
+tests/unit/agents/installed/test_vibe.py::TestVibeConfig::test_model_id_strips_provider_prefix
+tests/unit/agents/test_endpoint_estimates.py::test_adapter_constructed_routes_still_receive_a_required_url[vibe-mistral/devstral-small-latest-MISTRAL_API_KEY]
+tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-mistral]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[mistral-mistral/mistral-small-latest-https://api.mistral.ai/v1/chat/completions]
+tests/unit/agents/test_agent_credential_requirements.py::test_vibe_custom_key_name_and_explicit_override
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'file_id' on TypedDict class 'MistralFilePart' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[deepinfra-deepinfra/meta-llama/Llama-3.3-70B-Instruct-https://api.deepinfra.com/v1/openai/chat/completions]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[openai-openai/gpt-4o-https://api.openai.com/v1/chat/completions]
+tests/unit/llms/test_litellm_config.py::test_explicit_format_selects_actual_wire_protocol[openai_chat_completions-/v1/chat/completions-openai/gpt-6-False]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/litellm/_service_logger.py:118: DeprecationWarning: There is no current event loop
+    loop: Final = asyncio.get_event_loop()
+
+tests/unit/agents/test_env_propagation.py: 2 warnings
+tests/unit/test_regrade.py: 88 warnings
+tests/unit/test_regrade_config_fallback.py: 40 warnings
+tests/unit/test_server.py: 4 warnings
+tests/unit/test_relay.py: 6 warnings
+tests/unit/test_trial_verifier_artifact_transfer.py: 8 warnings
+tests/unit/test_trial_verifier_separate.py: 23 warnings
+tests/unit/test_trial_cleanup.py: 4 warnings
+tests/unit/trial/test_network_policy.py: 71 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/trial/trial.py:1296: DeprecationWarning: Task.checksum will be deprecated soon. Use TrialLock.task.digest from the trial lock when you need the task content hash.
+    task_checksum=self.task.checksum,
+
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_gemini_uses_v1beta[False-gemini-2.5-flash]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'displayName', 'name', 'expireTime' on TypedDict class '_CachedContentItem' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_gemini_uses_v1beta[False-gemini-2.5-flash]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'cachedContents', 'nextPageToken' on TypedDict class '_CachedContentListBody' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_gemini_uses_v1beta[False-gemini-2.5-flash]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Item 'totalTokenCount' on TypedDict class '_CachedContentUsageMetadata' is using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/agents/test_endpoint_reporting.py::test_computer_litellm_explicit_endpoint_reaches_expected_request[gemini/gemini-2.5-flash-https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent]
+tests/unit/agents/test_provider_endpoints.py::test_litellm_gemini_uses_v1beta[False-gemini-2.5-flash]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/_internal/_generate_schema.py:1574: UserWarning: Items 'name', 'expireTime', 'usageMetadata' on TypedDict class '_CreatedCachedContent' are using the `ReadOnly` qualifier. Pydantic will not protect items from any mutation on dictionary instances.
+    warnings.warn(
+
+tests/unit/models/test_task_config_deprecated_fields.py::TestDeprecatedResourceFields::test_conflicting_memory_fields_raise
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/main.py:792: DeprecationWarning: The 'memory' field is deprecated. Use 'memory_mb' instead.
+    return cls.__pydantic_validator__.validate_python(
+
+tests/unit/models/test_task_config_deprecated_fields.py::TestDeprecatedResourceFields::test_conflicting_storage_fields_raise
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/main.py:792: DeprecationWarning: The 'storage' field is deprecated. Use 'storage_mb' instead.
+    return cls.__pydantic_validator__.validate_python(
+
+tests/unit/environments/test_tar_transfer.py::TestCopyViaTar::test_copy[plain file]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/_pytest/fixtures.py:1392: PytestRemovedIn10Warning: Class-scoped fixtures defined as instance methods are deprecated.
+  Instance attributes set in the 'source' fixture will NOT be visible to test methods,
+  as each test gets a new instance while the fixture runs only once per class.
+  Use a @classmethod decorator below @pytest.fixture and set attributes on cls instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#class-scoped-fixture-as-instance-method
+    fixturefunc = resolve_fixture_function(fixturedef, request)
+
+tests/unit/models/test_schema_migrations.py: 7 warnings
+tests/unit/test_hosted_submit_status.py: 9 warnings
+tests/unit/cli/test_official_config.py: 1 warning
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/models/migrations.py:171: DeprecationWarning: The 'n_attempts' config key is deprecated. Use 'n_samples' instead.
+    current = step.upgrade(current)
+
+tests/unit/models/test_trial_env_config.py::TestSuppressOverrideWarningsDeprecation::test_field_excluded_from_serialization
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/main.py:792: DeprecationWarning: EnvironmentConfig.suppress_override_warnings is deprecated and has no effect; resource override warnings are no longer emitted.
+    return cls.__pydantic_validator__.validate_python(
+
+tests/unit/models/test_task_config_network.py: 9 warnings
+tests/unit/trial/test_web_tool_policy.py: 1 warning
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/main.py:792: DeprecationWarning: The 'allow_internet' field is deprecated. Use [environment].network_mode instead.
+    return cls.__pydantic_validator__.validate_python(
+
+tests/unit/models/test_schema_migrations.py::test_quiet_only_orchestrator_keeps_hosted_concurrency_across_upgrade
+tests/unit/models/test_schema_migrations.py::test_quiet_only_orchestrator_keeps_hosted_concurrency_across_upgrade
+tests/unit/models/test_schema_migrations.py::test_quiet_only_orchestrator_keeps_hosted_concurrency_across_upgrade
+tests/unit/models/test_schema_migrations.py::test_job_upgrade_quiet_overlay_preserves_base_concurrency
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/models/migrations.py:171: DeprecationWarning: The 'orchestrator' config key is deprecated. Use top-level 'n_concurrent_trials', 'quiet', and 'retry' instead.
+    current = step.upgrade(current)
+
+tests/unit/test_connector.py: 17 warnings
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__delete for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_connector.py::test_concurrent_jobs_capture_metadata_and_http_errors[authorization-/v1/chat/completions]
+tests/unit/test_connector.py::test_concurrent_jobs_capture_metadata_and_http_errors[api-key-/v1/responses]
+tests/unit/test_connector.py::test_concurrent_jobs_capture_metadata_and_http_errors[x-goog-api-key-/v1beta/models/test:generateContent]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__get for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_dummy_proxy.py::test_relay_connector_dummy_proxy_streams_before_completion
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__head for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_client.py::test_client_against_api[sync]
+tests/unit/test_client.py::test_client_against_api[sync]
+tests/unit/test_client.py::test_client_against_api[sync]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/client.py:213: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    response = self._client.request(
+
+tests/unit/test_relay.py::test_generated_and_shared_sessions_stay_open_after_completion
+tests/unit/test_relay.py::test_non_relayed_submission_omits_session[True]
+tests/unit/test_relay.py::test_submit_validates_routing_without_model_credentials[True]
+tests/unit/test_relay.py::test_inference_body_limit_is_owned_by_relay
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__patch for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_relay.py::test_relay_cli_uses_external_url_and_requires_authentication[https://relay.example]
+tests/unit/test_relay.py::test_relay_cli_uses_external_url_and_requires_authentication[https://relay.example/]
+tests/unit/test_server_telemetry.py::test_inference_counts_authentication_not_database_writes
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__options for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_relay.py::test_websocket_authentication_and_duplicate_session
+tests/unit/test_relay.py::test_websocket_api_version[None]
+tests/unit/test_relay.py::test_websocket_api_version[2026-11-21]
+tests/unit/test_relay.py::test_websocket_api_version[unsupported]
+tests/unit/test_relay.py::test_websocket_requires_valid_session[]
+tests/unit/test_relay.py::test_websocket_requires_valid_session[?session_id=]
+tests/unit/test_relay.py::test_websocket_requires_valid_session[?session_id=invalid%2Fid]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/fastapi/openapi/utils.py:295: UserWarning: Duplicate Operation ID inference_inference__path__put for function inference at /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/app.py
+    warnings.warn(message, stacklevel=1)
+
+tests/unit/test_trial_verifier_artifact_transfer.py::TestSidecarArtifacts::test_sidecar_artifacts_rejected_without_compose_support
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/trial/trial.py:1648: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    f"'{self.agent_environment.type()}' environment does not "
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+tests/unit/viewer/test_upload_status.py::test_upload_status_reports_in_progress_without_result_json
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pydantic/fields.py:365: RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was never awaited
+    deprecated = getattr(self, 'deprecated', None)
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/agents/installed/test_deerflow.py::test_messages_generated_endpoint_serializes_once[None]
+FAILED tests/unit/agents/installed/test_deerflow.py::test_messages_generated_endpoint_serializes_once[https://custom.example/api]
+FAILED tests/unit/agents/installed/test_grok_build.py::TestGrokBuildTokenUsage::test_cache_creation_is_prompt_input_not_cache_read
+FAILED tests/unit/agents/installed/test_langgraph_agent.py::test_run_delivers_nesting_handle_from_registry_into_env
+FAILED tests/unit/agents/installed/test_kimi_cli.py::TestModelConnectionCompatibility::test_router_config_serializes_to_correct_sdk_request[openai_chat_completions]
+FAILED tests/unit/agents/installed/test_kimi_cli.py::TestModelConnectionCompatibility::test_router_config_serializes_to_correct_sdk_request[anthropic_messages]
+FAILED tests/unit/agents/installed/test_fx.py::test_fx_trials_export_as_harbor_traces
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_computer_connection_options_keep_native_harness_and_reach_sdk[anthropic-anthropic/claude-sonnet-4-5-anthropic-Anthropic]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_computer_connection_options_keep_native_harness_and_reach_sdk[gemini-google/gemini-3-flash-preview-gemini-genai.Client]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[anthropic/claude-sonnet-4-5-https://api.anthropic.com/v1/messages-LangGraph]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[anthropic/claude-sonnet-4-5-https://api.anthropic.com/v1/messages-Strands]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[openrouter/anthropic/claude-sonnet-4-5-https://openrouter.ai/api/v1/messages-LangGraph]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[openrouter/anthropic/claude-sonnet-4-5-https://openrouter.ai/api/v1/messages-Strands]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[vercel_ai_gateway/anthropic/claude-sonnet-4-5-https://ai-gateway.vercel.sh/v1/messages-LangGraph]
+FAILED tests/unit/agents/installed/test_runtime_backend_compatibility.py::test_native_anthropic_client_joins_inferred_provider_url_correctly[vercel_ai_gateway/anthropic/claude-sonnet-4-5-https://ai-gateway.vercel.sh/v1/messages-Strands]
+FAILED tests/unit/agents/test_endpoint_reporting.py::test_preflight_launch_and_http_request_use_the_same_endpoint[flag-anthropic]
+FAILED tests/unit/agents/test_endpoint_reporting.py::test_computer_native_google_does_not_duplicate_api_version[None]
+FAILED tests/unit/agents/test_endpoint_reporting.py::test_computer_native_google_does_not_duplicate_api_version[gemini]
+FAILED tests/unit/agents/test_endpoint_reporting.py::test_minimax_native_fallback_uses_matching_protocol[kimi-cli]
+FAILED tests/unit/agents/test_endpoint_reporting.py::test_minimax_native_fallback_uses_matching_protocol[trae-agent]
+FAILED tests/unit/agents/test_provider_endpoints.py::test_litellm_builds_expected_request_from_registered_base[anthropic-anthropic/claude-sonnet-4-5-https://api.anthropic.com/v1/messages]
+FAILED tests/unit/agents/test_model_name.py::test_model_resolution[azure_ai/gpt-4o-azure-gpt-4o]
+FAILED tests/unit/cli/test_dataset_commands.py::test_dataset_edit_commands_visibility
+FAILED tests/unit/cli/test_jobs_start_retry.py::test_jobs_start_reports_agent_concurrency_config_conflict_without_traceback
+FAILED tests/unit/environments/test_beam.py::test_sidecar_ops_raise_outside_compose_mode
+FAILED tests/unit/environments/test_beam.py::test_exec_timeout_kills_process
+FAILED tests/unit/environments/test_beam.py::test_exec_timeout_kills_process_when_status_hangs
+FAILED tests/unit/environments/test_beam.py::test_upload_file_uses_direct_transfer_for_small_files
+FAILED tests/unit/environments/test_beam.py::test_large_file_transfers_use_sdk_streaming
+FAILED tests/unit/environments/test_beam.py::test_directory_transfers_preserve_modes_links_and_empty_dirs[False]
+FAILED tests/unit/environments/test_beam.py::test_directory_transfers_preserve_modes_links_and_empty_dirs[True]
+FAILED tests/unit/environments/test_beam.py::test_archive_transfer_errors_are_not_hidden_by_cleanup
+FAILED tests/unit/environments/test_beam.py::test_path_probes_use_stat_file
+FAILED tests/unit/environments/test_beam.py::test_workdir_defaults_respect_compose[None]
+FAILED tests/unit/environments/test_beam.py::test_workdir_defaults_respect_compose[services: {main: {working_dir: /service}}]
+FAILED tests/unit/environments/test_beam.py::test_startup_environment_reaches_direct_and_compose
+FAILED tests/unit/environments/test_beam.py::test_no_delete_keeps_sandbox_for_inspection
+FAILED tests/unit/environments/test_beam.py::test_failed_start_terminates_sandbox
+FAILED tests/unit/environments/test_beam.py::test_cancelled_exec_kills_submitted_process
+FAILED tests/unit/environments/test_beam.py::test_cancelled_creation_terminates_eventual_sandbox
+FAILED tests/unit/environments/test_beam.py::test_cancelled_creation_preserves_cancellation_when_sdk_fails
+FAILED tests/unit/environments/test_beam.py::test_cancelled_submission_kills_eventual_process
+FAILED tests/unit/environments/test_beam.py::test_ssh_capability_requires_sdk_tunnel
+FAILED tests/unit/environments/test_beam.py::test_inherited_or_unknown_entrypoint_selects_compose[True-False]
+FAILED tests/unit/environments/test_beam.py::test_inherited_or_unknown_entrypoint_selects_compose[True-True]
+FAILED tests/unit/environments/test_beam.py::test_inherited_or_unknown_entrypoint_selects_compose[None-False]
+FAILED tests/unit/environments/test_beam.py::test_inherited_or_unknown_entrypoint_selects_compose[None-True]
+FAILED tests/unit/environments/test_beam.py::test_inherited_startup_rejects_unsupported_features_before_allocation[gpu-True]
+FAILED tests/unit/environments/test_beam.py::test_inherited_startup_rejects_unsupported_features_before_allocation[gpu-None]
+FAILED tests/unit/environments/test_beam.py::test_inherited_startup_rejects_unsupported_features_before_allocation[ssh-True]
+FAILED tests/unit/environments/test_beam.py::test_inherited_startup_rejects_unsupported_features_before_allocation[ssh-None]
+FAILED tests/unit/environments/test_beam.py::test_inspected_local_stage_is_pinned_without_editing_task
+FAILED tests/unit/environments/test_beam.py::test_known_empty_startup_does_not_need_registry[FROM private.example.com/image\nENTRYPOINT []\n]
+FAILED tests/unit/environments/test_beam.py::test_known_empty_startup_does_not_need_registry[FROM scratch\n]
+FAILED tests/unit/environments/test_beam.py::test_local_onbuild_startup_is_conservative
+FAILED tests/unit/environments/test_beam.py::test_gpu_prebuilt_selection_respects_force_build
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_runloop_defaults_workdir_when_dockerfile_has_no_workdir
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_novita_accepts_docker_image_without_dockerfile
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_missing_definition_raises[DaytonaEnvironment]
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_missing_definition_raises[E2BEnvironment]
+FAILED tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerSingleton::test_get_instance_returns_same_instance
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[n_samples: 0\n-n_samples]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_provider_lease_revoked_on_exit_and_cancellation[False]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_provider_lease_revoked_on_exit_and_cancellation[True]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_bad_provider_response_still_revokes_lease
+FAILED tests/unit/environments/test_daytona_ssh.py::test_provider_validates_reference_before_requesting_access[reference0]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_provider_validates_reference_before_requesting_access[reference1]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_provider_validates_reference_before_requesting_access[reference2]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_handle_workspace_overrides_provider_work_directory
+FAILED tests/unit/environments/test_daytona_ssh.py::test_stopped_sandbox_is_not_modified
+FAILED tests/unit/environments/test_daytona_ssh.py::test_factory_resolves_handle_without_constructing_environment[daytona]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_factory_resolves_handle_without_constructing_environment[daytona-v0]
+FAILED tests/unit/environments/test_daytona_ssh.py::test_missing_credentials_have_actionable_safe_error
+FAILED tests/unit/environments/test_mosaic.py::test_download_dir_extracts_tar_archive
+FAILED tests/unit/environments/test_mosaic.py::test_exec_uses_snapshot_workdir_for_build_target
+FAILED tests/unit/environments/test_mosaic.py::test_restart_without_force_build_uses_normal_snapshot_name
+FAILED tests/unit/environments/test_mosaic.py::test_download_dir_rejects_unsafe_tar_archive
+FAILED tests/unit/environments/test_mosaic.py::test_dockerfile_workdir_overrides_prebuilt_image_workdir
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_type_is_novita
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_is_not_mounted
+FAILED tests/unit/environments/test_mosaic.py::test_cancelled_start_destroys_recovered_sandbox
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_does_not_support_gpus
+FAILED tests/unit/environments/test_mosaic.py::test_exec_prebuilt_image_ignores_dockerfile_workdir
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_can_disable_internet
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_direct_supports_allowlist
+FAILED tests/unit/environments/test_mosaic.py::test_exec_forced_dockerfile_build_uses_dockerfile_workdir
+FAILED tests/unit/environments/test_mosaic.py::test_exec_passes_workspace_cwd_to_gateway
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_cpu_request_policy_succeeds
+FAILED tests/unit/environments/test_mosaic.py::test_exec_quotes_non_workspace_cwd
+FAILED tests/unit/environments/test_mosaic.py::test_exec_passes_user_to_process_api
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_memory_guarantee_policy_rejected
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_workdir_parsed_from_dockerfile
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_workdir_none_when_not_set
+FAILED tests/unit/environments/test_mosaic.py::test_exec_passes_numeric_uid_as_string
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_api_base_url_honors_novita_base_url
+FAILED tests/unit/environments/test_novita.py::TestProperties::test_novita_domain_environment_override_is_honored
+FAILED tests/unit/environments/test_mosaic.py::test_exec_numeric_root_uid_runs_unwrapped
+FAILED tests/unit/environments/test_mosaic.py::test_upload_file_keeps_workspace_target_on_files_api
+FAILED tests/unit/environments/test_mosaic.py::test_upload_file_uses_workspace_temp_for_nonworkspace_target
+FAILED tests/unit/environments/test_novita.py::TestValidation::test_raises_without_dockerfile
+FAILED tests/unit/environments/test_novita.py::TestValidation::test_raises_without_api_key
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_extracts_single_file
+FAILED tests/unit/environments/test_mosaic.py::test_upload_dir_uses_files_api_for_workspace_target
+FAILED tests/unit/environments/test_novita.py::TestExec::test_exec_raises_without_sandbox
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_extracts_directory
+FAILED tests/unit/environments/test_mosaic.py::test_upload_dir_archives_nonworkspace_target
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_trailing_slash_key_preserved
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[agents:\n  - name: a\n    base_url: http://x\n-base_url]
+FAILED tests/unit/environments/test_novita.py::TestComposeDetection::test_compose_yaml_enables_compose_mode
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_skips_missing_source
+FAILED tests/unit/environments/test_novita.py::TestComposeDetection::test_extra_compose_enables_compose_mode
+FAILED tests/unit/environments/test_novita.py::TestComposeDetection::test_direct_mode_uses_direct_strategy
+FAILED tests/unit/environments/test_mosaic.py::test_upload_dir_rejects_archive_over_transfer_limit
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_no_copy_instructions
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_uses_workspace_temp_for_nonworkspace_source
+FAILED tests/unit/environments/test_novita.py::TestComposeDetection::test_compose_capabilities
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_skips_copy_from_stage
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_cleans_up_after_copy_failure
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_handles_chown_flag
+FAILED tests/unit/environments/test_novita.py::TestComposeDetection::test_compose_omits_allowlist_capability
+FAILED tests/unit/environments/test_mosaic.py::test_file_transfer_quotes_paths_with_spaces
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_extracts_multiple_sources
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_dot_slash_key_preserved
+FAILED tests/unit/environments/test_mosaic.py::test_network_policy_reaches_create
+FAILED tests/unit/environments/test_novita.py::TestDinDComposeFileFlags::test_includes_base_build_and_mounts
+FAILED tests/unit/environments/test_novita.py::TestCopyFileExtraction::test_trailing_dot_key_preserved
+FAILED tests/unit/environments/test_novita.py::TestDinDComposeFileFlags::test_public_omits_no_network_compose
+FAILED tests/unit/environments/test_novita.py::TestDinDComposeFileFlags::test_no_network_includes_no_network_compose
+FAILED tests/unit/environments/test_mosaic.py::test_stop_without_delete_hibernates_sandbox
+FAILED tests/unit/environments/test_novita.py::TestDinDComposeFileFlags::test_allowlist_rejected_in_compose_mode
+FAILED tests/unit/environments/test_mosaic.py::test_stop_without_delete_destroys_when_hibernation_fails
+FAILED tests/unit/environments/test_novita.py::TestTemplateBuild::test_create_template_from_docker_image_uses_image_directly
+FAILED tests/unit/environments/test_novita.py::TestDinDStartCompose::test_uploads_environment_dir_after_start
+FAILED tests/unit/environments/test_mosaic.py::test_stop_with_delete_destroys_sandbox
+FAILED tests/unit/environments/test_novita.py::TestSandboxReady::test_compose_mode_uses_vm_exec_as_root
+FAILED tests/unit/environments/test_mosaic.py::test_build_idempotency_keys_are_deterministic
+FAILED tests/unit/environments/test_novita.py::TestSandboxReady::test_direct_mode_uses_run_command
+FAILED tests/unit/environments/test_mosaic.py::test_resources_reach_build_and_restore
+FAILED tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_create_sandbox_no_network
+FAILED tests/unit/environments/test_novita.py::TestServiceOperationsCompose::test_service_exec_sidecar_targets_service
+FAILED tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_create_sandbox_allowlist
+FAILED tests/unit/environments/test_mosaic.py::test_build_environment_options_from_kwargs_and_registry_env
+FAILED tests/unit/environments/test_novita.py::TestServiceOperationsCompose::test_service_download_file_sidecar_uses_compose_cp
+FAILED tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_create_sandbox_honors_novita_domain_env
+FAILED tests/unit/environments/test_novita.py::TestServiceOperationsCompose::test_stop_service_runs_compose_stop
+FAILED tests/unit/environments/test_novita.py::TestServiceOperationsNonCompose::test_service_exec_sidecar_raises
+FAILED tests/unit/environments/test_novita.py::TestServiceOperationsNonCompose::test_stop_service_raises
+FAILED tests/unit/environments/test_mosaic.py::test_create_options_from_kwargs_and_builtin_metadata_wins
+FAILED tests/unit/environments/test_mosaic.py::test_exec_streams_output_and_passes_user
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_direct_advertises_dynamic_network_policy
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_compose_omits_dynamic_network_policy
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_public_clears_rules
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_allowlist_sets_allow_and_deny_all
+FAILED tests/unit/environments/test_mosaic.py::test_exec_streams_output_to_scoped_callback
+FAILED tests/unit/environments/test_mosaic.py::test_exec_kills_process_when_output_callback_fails[stdout]
+FAILED tests/unit/environments/test_mosaic.py::test_exec_kills_process_when_output_callback_fails[stderr]
+FAILED tests/unit/environments/test_mosaic.py::test_exec_timeout_kills_process
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_no_network_denies_all
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_raises_without_sandbox
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_rejected_in_compose_mode
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_goes_through_apply
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_rejected_in_compose_mode
+FAILED tests/unit/environments/test_options.py::test_options_preserve_provider_validation[runta-kwargs5]
+FAILED tests/unit/environments/test_mosaic.py::test_start_cancellation_destroys_created_sandbox
+FAILED tests/unit/environments/test_mosaic.py::test_start_cancellation_consumes_create_error
+FAILED tests/unit/environments/test_mosaic.py::test_upload_file_rejects_oversized_file
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_reassembles_large_file
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_preserves_destination_on_chunk_failure
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_chunked_symlink_updates_referent
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_transition_matrix[allowlist-public-expected_kwargs0]
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_transition_matrix[public-no-network-expected_kwargs1]
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_transition_matrix[public-allowlist-expected_kwargs2]
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_transition_matrix[no-network-allowlist-expected_kwargs3]
+FAILED tests/unit/environments/test_options.py::test_options_preserve_provider_validation[runta-kwargs6]
+FAILED tests/unit/environments/test_options.py::test_options_preserve_provider_validation[tensorlake-kwargs7]
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_chunked_preserves_existing_mode
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_chunked_writes_readonly_destination
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_chunked_uses_umask_for_new_destination
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_reads_small_file_directly
+FAILED tests/unit/environments/test_skypilot.py::test_type_is_skypilot - Modu...
+FAILED tests/unit/environments/test_novita.py::TestFileOperations::test_upload_raises_without_sandbox
+FAILED tests/unit/environments/test_novita.py::TestFileOperations::test_download_raises_without_sandbox
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_set_network_policy_transition_matrix[allowlist-no-network-expected_kwargs4]
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_network_policy_retries_transient_failure
+FAILED tests/unit/environments/test_novita.py::TestDynamicNetworkPolicy::test_apply_network_policy_reraises_after_retries_exhausted
+FAILED tests/unit/environments/test_skypilot.py::test_disabled_environment_upload_does_not_transfer_files[None]
+FAILED tests/unit/environments/test_skypilot.py::test_disabled_environment_upload_does_not_transfer_files[warm-pool]
+FAILED tests/unit/environments/test_skypilot.py::test_capabilities - ModuleNo...
+FAILED tests/unit/environments/test_skypilot.py::test_no_network_sets_block_network
+FAILED tests/unit/environments/test_skypilot.py::test_public_network_does_not_block
+FAILED tests/unit/environments/test_skypilot.py::test_image_ref_derivation - ...
+FAILED tests/unit/environments/test_skypilot.py::test_image_ref_requires_registry
+FAILED tests/unit/environments/test_skypilot.py::test_registry_falls_back_to_env_var
+FAILED tests/unit/environments/test_mosaic.py::test_download_file_creates_nested_target_directory
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[agents:\n  - name: a\n    n_concurrent: 2\n-n_concurrent]
+FAILED tests/unit/environments/test_skypilot.py::test_force_build_rebuilds - ...
+FAILED tests/unit/environments/test_environment_definition.py::TestEnvironmentDefinitionHelpers::test_parse_dockerfile_workdir
+FAILED tests/unit/environments/test_environment_definition.py::TestEnvironmentDefinitionHelpers::test_parse_dockerfile_workdir_uses_final_stage
+FAILED tests/unit/environments/test_environment_definition.py::TestEnvironmentDefinitionHelpers::test_parse_dockerfile_workdir_resolves_relative_paths
+FAILED tests/unit/llms/test_lite_llm.py::test_litellm_get_model_context_limit_fallback_to_max_tokens
+FAILED tests/unit/llms/test_litellm_config.py::test_protocol_only_override_leaves_actual_host_to_litellm[anthropic_messages-api.anthropic.com]
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_daytona_accepts_docker_image_without_dockerfile
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_e2b_accepts_docker_image_without_dockerfile
+FAILED tests/unit/cli/test_jobs_start_retry.py::test_jobs_start_rejects_agent_concurrency_above_trial_concurrency
+FAILED tests/unit/environments/test_environment_definition.py::TestProviderValidation::test_runloop_accepts_docker_image_without_dockerfile
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[mosaic-changed]
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[prime-changed]
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[prime-fatal]
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[prime-mixed-diagnostics]
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[prime-corrupt]
+FAILED tests/unit/environments/test_tar_download_warnings.py::test_provider_tar_download[prime-transfer-failure]
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[agents:\n  - name: a\n    kwargs:\n      api_base: http://x\n-api_base]
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[verifier:\n  env:\n    OPENAI_BASE_URL: http://x\n-OPENAI_BASE_URL]
+FAILED tests/unit/cli/test_official_config.py::test_unusable_or_credential_routing_official_configs_are_rejected[verifier:\n  kwargs: &a\n    loop: *a\n-aliases]
+FAILED tests/unit/environments/test_mosaic.py::test_snapshot_name_is_content_stable_and_content_sensitive
+FAILED tests/unit/environments/test_mosaic.py::test_snapshot_name_includes_requested_shape
+FAILED tests/unit/environments/test_mosaic.py::test_snapshot_name_includes_docker_image
+FAILED tests/unit/environments/test_mosaic.py::test_snapshot_name_includes_normalized_build_inputs
+FAILED tests/unit/environments/test_mosaic.py::test_snapshot_name_fits_gateway_name_limit
+FAILED tests/unit/environments/test_mosaic.py::test_trial_ttl_defaults_and_accepts_an_override
+FAILED tests/unit/environments/test_mosaic.py::test_kwargs_accept_string_values
+FAILED tests/unit/environments/test_mosaic.py::test_builds_image_and_dockerfile_branches
+FAILED tests/unit/environments/test_mosaic.py::test_force_build_with_image_uses_dockerfile
+FAILED tests/unit/environments/test_mosaic.py::test_nonforced_build_with_image_uses_image
+FAILED tests/unit/environments/test_mosaic.py::test_start_uses_one_snapshot_lookup
+FAILED tests/unit/environments/test_mosaic.py::test_concurrent_starts_build_once
+FAILED tests/unit/environments/test_mosaic.py::test_forced_starts_share_a_job_scoped_snapshot_name
+FAILED tests/unit/environments/test_mosaic.py::test_forced_snapshot_name_uses_trial_parent_as_job_scope
+FAILED tests/unit/environments/test_mosaic.py::test_forced_snapshot_name_changes_with_event_loop_scope
+FAILED tests/unit/environments/test_mosaic.py::test_concurrent_forced_starts_build_once
+FAILED tests/unit/environments/test_mosaic.py::test_forced_start_rebuilds_despite_existing_snapshot
+FAILED tests/unit/environments/test_mosaic.py::test_forced_starts_build_once_per_job
+FAILED tests/unit/environments/test_mosaic.py::test_forced_starts_build_for_each_snapshot_name
+FAILED tests/unit/environments/test_mosaic.py::test_cached_snapshot_replicas_are_extended
+FAILED tests/unit/environments/test_mosaic.py::test_cached_snapshot_with_enough_replicas_is_not_extended
+FAILED tests/unit/environments/test_mosaic.py::test_build_lock_does_not_cross_event_loops
+FAILED tests/unit/environments/test_mosaic.py::test_exec_maps_exit_code_and_dockerfile_workdir
+FAILED tests/unit/environments/test_skypilot.py::test_build_uses_platform_flag
+FAILED tests/unit/environments/test_skypilot.py::test_cached_image_skips_build
+FAILED tests/unit/environments/test_skypilot.py::test_start_creates_sandbox_with_expected_kwargs
+FAILED tests/unit/environments/test_skypilot.py::test_pool_start_uploads_environment_dir
+FAILED tests/unit/environments/test_skypilot.py::test_exec_plain_command - Mo...
+FAILED tests/unit/environments/test_skypilot.py::test_exec_with_env_passes_env_to_sdk
+FAILED tests/unit/environments/test_skypilot.py::test_exec_with_user_wraps_in_su
+FAILED tests/unit/environments/test_skypilot.py::test_exec_with_numeric_uid_resolves_username
+FAILED tests/unit/environments/test_skypilot.py::test_exec_with_env_and_user
+FAILED tests/unit/environments/test_skypilot.py::test_exec_timeout_capped_at_3600
+FAILED tests/unit/environments/test_skypilot.py::test_exec_passes_workdir - M...
+FAILED tests/unit/environments/test_skypilot.py::test_upload_file_writes_bytes
+FAILED tests/unit/environments/test_skypilot.py::test_download_file_reads_bytes
+FAILED tests/unit/environments/test_skypilot.py::test_upload_dir_stages_tar_and_unpacks
+FAILED tests/unit/environments/test_skypilot.py::test_upload_dir_missing_source_raises
+FAILED tests/unit/environments/test_skypilot.py::test_stop_terminates_sandbox
+FAILED tests/unit/environments/test_skypilot.py::test_stop_terminates_even_when_delete_false
+FAILED tests/unit/environments/test_snowflake.py::test_exec_reattach_on_sandbox_exec_error_minus_one
+FAILED tests/unit/test_environment_preflight.py::test_langsmith_preflight_missing_auth
+FAILED tests/unit/test_environment_preflight.py::test_langsmith_preflight_ok_api_key
+FAILED tests/unit/test_environment_preflight.py::test_langsmith_preflight_ok_profile
+FAILED tests/unit/environments/test_beam.py::test_resource_capabilities_request_only
+FAILED tests/unit/environments/test_beam.py::test_prebuilt_image_does_not_require_dockerfile
+FAILED tests/unit/environments/test_beam.py::test_prebuilt_gpu_image_stays_direct
+FAILED tests/unit/environments/test_beam.py::test_healthcheck_does_not_replace_entrypoint_detection[False]
+FAILED tests/unit/environments/test_beam.py::test_healthcheck_does_not_replace_entrypoint_detection[True]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[FROM python:3.12-slim\nENTRYPOINT ["/start"]\n-True]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[FROM python:3.12-slim\nENTRYPOINT /start\n-True]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[FROM python:3.12-slim\nENTRYPOINT ["/start"]\nENTRYPOINT [ ]\n-False]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[FROM python:3.12-slim AS base\nENTRYPOINT ["/start"]\nFROM base\n-True]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[ARG BASE=base\nFROM python:3.12-slim AS base\nENTRYPOINT ["/start"]\nFROM ${BASE}\n-True]
+FAILED tests/unit/environments/test_beam.py::test_entrypoint_selects_transport_without_top_level_healthcheck[FROM python:3.12-slim AS base\nENTRYPOINT ["/start"]\nFROM ubuntu:24.04\n-False]
+FAILED tests/unit/environments/test_beam.py::test_gpu_image_startup_requirements_are_rejected_early
+FAILED tests/unit/environments/test_beam.py::test_extra_compose_selects_compose_mode
+FAILED tests/unit/environments/test_beam.py::test_windows_and_tpu_rejected - ...
+FAILED tests/unit/environments/test_beam.py::test_network_isolation_and_gpu_mapping
+FAILED tests/unit/environments/test_beam.py::test_gpu_compose_task_is_rejected
+FAILED tests/unit/environments/test_beam.py::test_allowlist_network_policy_rejects_wildcards
+FAILED tests/unit/environments/test_beam.py::test_allowlist_network_policy_resolves_hosts_to_cidrs
+FAILED tests/unit/environments/test_beam.py::test_empty_allowlist_maps_to_deny_all
+FAILED tests/unit/environments/test_beam.py::test_start_maps_sandbox_arguments[2-None-2]
+FAILED tests/unit/environments/test_beam.py::test_start_maps_sandbox_arguments[0.5-None-0.5]
+FAILED tests/unit/environments/test_beam.py::test_start_maps_sandbox_arguments[2-0.5-0.5]
+FAILED tests/unit/environments/test_beam.py::test_prebuilt_image_start_uses_registry_directly
+FAILED tests/unit/environments/test_beam.py::test_start_creates_mount_dirs_and_workdir_from_root
+FAILED tests/unit/environments/test_beam.py::test_compose_stages_beam_defaults_before_task_overrides[None-None]
+FAILED tests/unit/environments/test_beam.py::test_compose_stages_beam_defaults_before_task_overrides[command1-None]
+FAILED tests/unit/environments/test_beam.py::test_compose_start_uses_task_build_timeout[600]
+FAILED tests/unit/environments/test_beam.py::test_compose_start_uses_task_build_timeout[900]
+FAILED tests/unit/environments/test_beam.py::test_compose_start_uses_task_build_timeout[45]
+FAILED tests/unit/environments/test_beam.py::test_start_passes_allowlist_network_policy_for_single_container
+FAILED tests/unit/environments/test_beam.py::test_stop_terminates_sandbox_when_compose_stop_fails
+FAILED tests/unit/environments/test_beam.py::test_stop_terminates_sandbox_when_compose_stop_is_cancelled
+FAILED tests/unit/cli/test_server_jobs.py::test_timeout_does_not_resubmit - A...
+FAILED tests/unit/environments/test_beam.py::test_set_network_policy_updates_running_sandbox
+FAILED tests/unit/environments/test_beam.py::test_exec_merges_env_cwd_user_and_result
+FAILED tests/unit/environments/test_beam.py::test_exec_adds_shell_defaults_without_sdk_env
+FAILED tests/unit/environments/test_beam.py::test_exec_treats_unavailable_empty_sdk_stream_as_empty
+FAILED tests/unit/environments/test_beam.py::test_exec_reads_both_streams_concurrently_and_preserves_errors
+FAILED tests/unit/environments/test_beam.py::test_compose_interpolation_inherits_only_referenced_host_env
+FAILED tests/unit/environments/test_beam.py::test_exec_does_not_retry_after_process_submission
+FAILED tests/unit/environments/test_beam.py::test_exec_does_not_wrap_explicit_root_user
+FAILED tests/unit/cli/test_official_config.py::test_add_leaderboard_requires_launch[flags0]
+FAILED tests/unit/cli/test_official_config.py::test_add_leaderboard_requires_launch[flags1]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-no-network-no-network-no-network-None-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-no-network-no-network-no-network-None-True]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[no-network-public-allowlist-allowlist-None-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[no-network-public-allowlist-allowlist-None-True]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[allowlist-no-network-public-public-None-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[allowlist-no-network-public-public-None-True]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-public-no-network-broader-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-public-no-network-broader-True]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-no-network-public-restricted phase public-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-no-network-public-restricted phase public-True]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-no-network-allowlist-cannot change-False]
+FAILED tests/unit/test_regrade.py::test_regrade_validates_only_active_verifier_network_policies[public-public-no-network-allowlist-cannot change-True]
+FAILED tests/unit/cli/test_official_config.py::test_add_leaderboard_missing_official_config
+FAILED tests/unit/cli/test_jobs_start_retry.py::test_run_validates_composed_config_before_execution
+FAILED tests/unit/test_cli_share_links.py::test_run_refuses_a_link_with_a_registry_or_server[option0-official0]
+FAILED tests/unit/test_cli_share_links.py::test_run_refuses_a_link_with_a_registry_or_server[option0-official1]
+FAILED tests/unit/cli/test_official_config.py::test_official_agents_reject_agent_flags[agent_args0]
+FAILED tests/unit/test_cli_share_links.py::test_run_refuses_a_link_with_a_registry_or_server[option1-official0]
+FAILED tests/unit/test_hosted_regrade.py::test_job_regrade_selection_uses_positional_source_only
+FAILED tests/unit/test_cli_share_links.py::test_run_refuses_a_link_with_a_registry_or_server[option1-official1]
+FAILED tests/unit/cli/test_official_config.py::test_official_agents_reject_agent_flags[agent_args1]
+FAILED tests/unit/cli/test_official_config.py::test_runner_owned_keys_are_rejected
+FAILED tests/unit/cli/test_official_config.py::test_dataset_without_official_config_errors
+FAILED tests/unit/cli/test_official_config.py::test_official_config_requires_hub_dataset[args0-cannot be combined with --path]
+FAILED tests/unit/cli/test_official_config.py::test_official_config_requires_hub_dataset[args1-cannot be combined with --repo]
+FAILED tests/unit/cli/test_official_config.py::test_official_config_requires_hub_dataset[args2-cannot be combined with --task]
+FAILED tests/unit/cli/test_official_config.py::test_official_config_requires_hub_dataset[args3-legacy registry dataset]
+FAILED tests/unit/cli/test_official_config.py::test_official_config_requires_hub_dataset[args4-requires a Harbor Hub dataset given with -d]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-False-False-False]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-False-False-True]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-False-True-False]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-False-True-True]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-True-False-False]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-True-False-True]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-True-True-False]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-False-inherit]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-False-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-False-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-allowlist-True-True-True]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-False-False-False]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-False-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-public-public]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-True-True-False]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-False-False-True]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-public-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-False-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-public-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-False-True-False]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-True-True-True]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-no-network-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-True-inherit]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-allowlist-public]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-False-True-True]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-True-public]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-True-False-False]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-False-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-False-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_restricted_policy_uses_real_provider_startup_capabilities[runloop-no-network-True-False-True]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-True-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-True-inherit]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-public-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-True-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[no-network-True-agent]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[no-network-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-True-public]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[no-network-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[no-network-True-verifier]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-public-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-True-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[allowlist-False-agent]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-public-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-public-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[no-network-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[allowlist-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-no-network-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[no-network-False-agent]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-allowlist-True-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[allowlist-False-verifier]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-public-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[no-network-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[allowlist-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[no-network-False-verifier]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-allowlist-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[allowlist-True-agent]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-allowlist-public]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-no-network-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-False-inherit]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[allowlist-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_preserve_other_phase_host_differences[allowlist-True-verifier]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-public-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_inference_additions_do_not_leak_into_separate_verifier[runloop-no-network-False-public]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-no-network-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[allowlist-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-allowlist-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-public-allowlist]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-public-public]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-allowlist-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-public-no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-True-no-network-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_phase_mode_ordering[public-public-public]
+FAILED tests/unit/trial/test_network_policy.py::test_install_only_uses_only_setup_network_policy[runloop-False-allowlist-public]
+FAILED tests/unit/trial/test_network_policy.py::test_disabled_verifier_is_excluded_from_network_phases[runloop-True-no-network-public]
+FAILED tests/unit/trial/test_network_policy.py::test_static_public_agent_preserves_separate_verifier_policy
+FAILED tests/unit/test_server.py::test_authentication_and_body_limit - Assert...
+FAILED tests/unit/trial/test_network_policy.py::test_static_explicit_agent_hosts_still_require_matching_policies[no-network]
+FAILED tests/unit/trial/test_network_policy.py::test_static_explicit_agent_hosts_still_require_matching_policies[allowlist]
+FAILED tests/unit/utils/test_path_safety.py::test_written_file_is_readable_by_other_users
+ERROR tests/unit/environments/test_blaxel.py::test_image_built_reads_the_one_image[BUILDING-False-False]
+ERROR tests/unit/environments/test_blaxel.py::test_image_built_reads_the_one_image[None-False-False]
+ERROR tests/unit/environments/test_blaxel.py::test_image_built_requires_a_registered_tag
+ERROR tests/unit/environments/test_blaxel.py::test_preflight_accepts_env_credentials
+ERROR tests/unit/environments/test_blaxel.py::test_preflight_accepts_cli_config
+ERROR tests/unit/environments/test_blaxel.py::test_preflight_requires_credentials
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_extracts_zip
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_preserves_matching_child_dir_name
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_preserves_empty_directories
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs5]
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs6]
+ERROR tests/unit/environments/test_kernel.py::test_browser_create_overrides_take_precedence
+ERROR tests/unit/environments/test_kernel.py::test_unknown_browser_create_overrides_use_extra_body
+ERROR tests/unit/environments/test_kernel.py::test_browser_create_overrides_reject_headless
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_rejects_unsupported_browser_memory[kwargs0]
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_directory_replacing_file
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_symlink_escape
+ERROR tests/unit/environments/test_kernel.py::test_download_file_rejects_oversized_response
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_oversized_extraction
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_archive_symlinks
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_rejects_unsupported_browser_memory[kwargs1]
+ERROR tests/unit/environments/test_kernel.py::test_container_override_precedence_runs_before_memory_validation
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerSingleton::test_reference_counting
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_children_of_regular_entries
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_unsafe_paths[../escaped.txt]
+ERROR tests/unit/environments/test_kernel.py::test_download_dir_rejects_unsafe_paths[/escaped.txt]
+ERROR tests/unit/environments/test_kernel.py::test_start_injects_session_connection_urls
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerSingleton::test_release_does_not_go_negative
+ERROR tests/unit/environments/test_kernel.py::test_start_does_not_inject_live_view_url
+ERROR tests/unit/environments/test_kernel.py::test_browser_create_override_timeout_is_clamped
+ERROR tests/unit/environments/test_kernel.py::test_start_partial_viewport_is_ignored
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_retries_until_hypeman_browser
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_retries_rejected_session_deletion
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_fails_after_hypeman_attempt_limit
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_requests_memory_tier
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerSingleton::test_kube_config_is_loaded_once
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClientIsolation::test_get_client_returns_distinct_clients
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClientIsolation::test_each_client_is_backed_by_its_own_api_client
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClientIsolation::test_shared_client_attribute_is_not_handed_out
+ERROR tests/unit/environments/test_kernel.py::test_injected_kernel_credentials_reach_every_exec
+ERROR tests/unit/environments/test_kernel.py::test_start_writes_connection_json_with_endpoints
+ERROR tests/unit/environments/test_kernel.py::test_connection_json_excludes_live_view_url
+ERROR tests/unit/environments/test_kernel.py::test_start_creates_connection_parent_dir
+ERROR tests/unit/environments/test_kernel.py::test_task_kernel_json_cannot_override_browser_policy
+ERROR tests/unit/environments/test_kernel.py::test_playwright_execute_calls_sdk
+ERROR tests/unit/environments/test_kernel.py::test_playwright_execute_forwards_timeout
+ERROR tests/unit/environments/test_kernel.py::test_playwright_execute_before_start_raises
+ERROR tests/unit/environments/test_kernel.py::test_default_session_timeout_covers_long_trial_budget
+ERROR tests/unit/environments/test_kernel.py::test_explicit_timeout_seconds_overrides_default
+ERROR tests/unit/environments/test_kernel.py::test_timeout_seconds_clamped_to_kernel_maximum
+ERROR tests/unit/environments/test_kernel.py::test_timeout_seconds_clamped_to_kernel_minimum[0]
+ERROR tests/unit/environments/test_kernel.py::test_timeout_seconds_clamped_to_kernel_minimum[1]
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClusterValidation::test_rejects_different_cluster
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClusterValidation::test_rejects_different_region
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClusterValidation::test_rejects_different_project
+ERROR tests/unit/environments/test_gke_client_manager.py::TestKubernetesClientManagerClusterValidation::test_accepts_same_cluster
+ERROR tests/unit/environments/test_kernel.py::test_start_ensures_writable_mount_dirs
+ERROR tests/unit/environments/test_kernel.py::test_exec_decodes_base64_and_maps_return_code
+ERROR tests/unit/environments/test_kernel.py::test_exec_wraps_command_in_bash_lc
+ERROR tests/unit/environments/test_kernel.py::test_exec_none_exit_code_maps_to_zero
+ERROR tests/unit/environments/test_kernel.py::test_exec_root_user_sets_as_root[root]
+ERROR tests/unit/environments/test_kernel.py::test_exec_root_user_sets_as_root[0_0]
+ERROR tests/unit/environments/test_kernel.py::test_exec_root_user_sets_as_root[0_1]
+ERROR tests/unit/environments/test_kernel.py::test_exec_named_user_sets_as_user
+ERROR tests/unit/environments/test_kernel.py::test_exec_default_user_omits_user_args
+ERROR tests/unit/environments/test_kernel.py::test_exec_uses_cwd_then_task_workdir
+ERROR tests/unit/environments/test_kernel.py::test_exec_merges_persistent_and_call_env
+ERROR tests/unit/environments/test_kernel.py::test_exec_does_not_expose_api_key_before_start
+ERROR tests/unit/environments/test_kernel.py::test_exec_forwards_server_and_transport_timeouts
+ERROR tests/unit/environments/test_kernel.py::test_exec_before_start_raises
+ERROR tests/unit/environments/test_kernel.py::test_stop_deletes_session_when_delete_true
+ERROR tests/unit/environments/test_kernel.py::test_stop_deletes_session_even_when_delete_false
+ERROR tests/unit/environments/test_kernel.py::test_stop_without_session_closes_client
+ERROR tests/unit/environments/test_kernel.py::test_stop_swallows_delete_errors
+ERROR tests/unit/environments/test_kernel.py::test_upload_file_writes_bytes
+ERROR tests/unit/environments/test_kernel.py::test_download_file_writes_local_bytes
+ERROR tests/unit/environments/test_kernel.py::test_upload_dir_archives_files_relative_to_source
+ERROR tests/unit/environments/test_kernel.py::test_dockerfile_is_built_and_exec_uses_compose
+ERROR tests/unit/environments/test_kernel.py::test_container_compose_interpolation_receives_only_explicit_env
+ERROR tests/unit/environments/test_kernel.py::test_container_main_receives_kernel_browser_credentials
+ERROR tests/unit/environments/test_kernel.py::test_container_host_commands_do_not_embed_kernel_api_key
+ERROR tests/unit/environments/test_kernel.py::test_container_starts_dockerd_with_stock_runtime
+ERROR tests/unit/environments/test_kernel.py::test_container_installs_stock_docker_dependencies
+ERROR tests/unit/environments/test_kernel.py::test_bridge_network_allows_duplicate_container_ports
+ERROR tests/unit/environments/test_kernel.py::test_container_uses_compose_health_wait
+ERROR tests/unit/environments/test_kernel.py::test_container_exec_forwards_user_workdir_and_env
+ERROR tests/unit/environments/test_kernel.py::test_compose_sidecar_exec_targets_service
+ERROR tests/unit/environments/test_kernel.py::test_upload_dir_preserves_old_mtimes_and_symlinks
+ERROR tests/unit/environments/test_kernel.py::test_upload_dir_rejects_symlink_outside_source
+ERROR tests/unit/environments/test_kernel.py::test_upload_dir_preserves_cyclic_symlinks
+ERROR tests/unit/environments/test_novita.py::TestExec::test_exec_nonzero_exit
+ERROR tests/unit/environments/test_novita.py::TestTemplateBuild::test_create_template_from_dockerfile_preserves_multi_source_copy
+ERROR tests/unit/environments/test_novita.py::TestTemplateBuild::test_create_template_from_dockerfile_skips_copy_from_stage
+ERROR tests/unit/environments/test_novita.py::TestTemplateBuild::test_build_template_uses_sdk_build
+ERROR tests/unit/environments/test_kernel.py::test_upload_dir_missing_source_raises
+ERROR tests/unit/environments/test_novita.py::TestTemplateBuild::test_build_template_force_build_skips_sdk_cache
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_create_sandbox
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_start_chmod_uses_public_exec
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_start_force_build
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_start_reuses_existing_template
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_start_builds_when_no_existing_template
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_start_rebuilds_on_stale_template
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_stop_kills_sandbox
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_stop_clears_sandbox_on_error
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_stop_when_already_stopped
+ERROR tests/unit/environments/test_novita.py::TestSandboxLifecycle::test_stop_preserves_sandbox_when_delete_false
+ERROR tests/unit/environments/test_novita.py::TestTemplateLookup::test_find_template_by_alias_found
+ERROR tests/unit/environments/test_novita.py::TestTemplateLookup::test_find_template_by_alias_not_found
+ERROR tests/unit/environments/test_novita.py::TestFileOperations::test_upload_file
+ERROR tests/unit/environments/test_novita.py::TestFileOperations::test_upload_dir
+ERROR tests/unit/environments/test_novita.py::TestFileOperations::test_download_file
+ERROR tests/unit/environments/test_novita.py::TestExec::test_exec_success - h...
+ERROR tests/unit/environments/test_novita.py::TestExec::test_exec_with_custom_cwd
+ERROR tests/unit/environments/test_blaxel.py::test_init_requires_dockerfile_or_image
+ERROR tests/unit/environments/test_blaxel.py::test_init_accepts_compose_only_definitions
+ERROR tests/unit/environments/test_blaxel.py::test_capabilities_advertise_hostname_allowlist_support
+ERROR tests/unit/environments/test_blaxel.py::test_hostname_allowlist_policy_is_accepted
+ERROR tests/unit/environments/test_blaxel.py::test_wildcard_allowlist_policy_is_accepted
+ERROR tests/unit/environments/test_blaxel.py::test_ip_allowlist_policy_is_rejected
+ERROR tests/unit/environments/test_blaxel.py::test_compose_rejects_network_allowlist
+ERROR tests/unit/environments/test_blaxel.py::test_parse_workdir_uses_final_stage
+ERROR tests/unit/test_environment_preflight.py::test_blaxel_preflight_missing_auth
+ERROR tests/unit/environments/test_blaxel.py::test_build_image_preserves_context_and_final_stage_entrypoint
+ERROR tests/unit/environments/test_blaxel.py::test_start_builds_configured_docker_image
+ERROR tests/unit/test_environment_preflight.py::test_blaxel_preflight_ok - Mo...
+ERROR tests/unit/environments/test_blaxel.py::test_start_omits_network_config_for_public_policy
+ERROR tests/unit/environments/test_blaxel.py::test_start_passes_no_network_sentinel_allowlist
+ERROR tests/unit/environments/test_blaxel.py::test_start_passes_hostname_allowlist
+ERROR tests/unit/environments/test_blaxel.py::test_compose_start_uses_blaxel_dind_sandbox
+ERROR tests/unit/environments/test_blaxel.py::test_compose_start_staging_ignores_default_user_and_workdir
+ERROR tests/unit/environments/test_blaxel.py::test_compose_start_merges_dind_extra_args_and_forces_iptables
+ERROR tests/unit/environments/test_blaxel.py::test_compose_no_network_uses_compose_network_override
+ERROR tests/unit/environments/test_blaxel.py::test_compose_file_flags_match_dind_provider_order
+ERROR tests/unit/environments/test_blaxel.py::test_extra_compose_positioned_after_mounts_without_task_compose
+ERROR tests/unit/environments/test_blaxel.py::test_compose_file_flags_switch_to_prebuilt_image
+ERROR tests/unit/environments/test_blaxel.py::test_compose_env_vars_match_dind_provider_contract
+ERROR tests/unit/environments/test_blaxel.py::test_compose_env_vars_include_host_vars_referenced_by_compose_files
+ERROR tests/unit/environments/test_blaxel.py::test_compose_env_task_and_persistent_env_win_over_referenced_host_env
+ERROR tests/unit/environments/test_blaxel.py::test_compose_env_infra_vars_win_over_referenced_task_and_persistent_env
+ERROR tests/unit/environments/test_blaxel.py::test_compose_start_stages_extra_compose_files
+ERROR tests/unit/environments/test_blaxel.py::test_compose_exec_targets_main_service
+ERROR tests/unit/environments/test_blaxel.py::test_compose_exec_keeps_default_user_inside_container
+ERROR tests/unit/environments/test_blaxel.py::test_compose_host_exec_ignores_default_user_and_env
+ERROR tests/unit/environments/test_blaxel.py::test_compose_stage_file_ignores_default_user_env_and_workdir
+ERROR tests/unit/environments/test_blaxel.py::test_compose_sidecar_exec_targets_named_service
+ERROR tests/unit/environments/test_blaxel.py::test_compose_sidecar_download_file_uses_compose_cp
+ERROR tests/unit/environments/test_blaxel.py::test_compose_upload_file_uses_host_stage_and_compose_cp
+ERROR tests/unit/environments/test_blaxel.py::test_compose_main_log_download_uses_host_fast_path
+ERROR tests/unit/environments/test_blaxel.py::test_compose_stop_service_runs_compose_stop
+ERROR tests/unit/environments/test_blaxel.py::test_direct_sidecar_exec_requires_compose_mode
+ERROR tests/unit/environments/test_blaxel.py::test_direct_sidecar_download_and_stop_require_compose_mode
+ERROR tests/unit/environments/test_blaxel.py::test_start_uploads_environment_dir_for_prebuilt_images
+ERROR tests/unit/environments/test_blaxel.py::test_start_uses_default_memory_when_unset
+ERROR tests/unit/environments/test_blaxel.py::test_start_builds_dockerfile_image
+ERROR tests/unit/environments/test_blaxel.py::test_start_keeps_task_provided_blaxel_toml
+ERROR tests/unit/environments/test_blaxel.py::test_start_reuses_cached_image
+ERROR tests/unit/environments/test_blaxel.py::test_start_force_build_rebuilds_cached_image
+ERROR tests/unit/environments/test_blaxel.py::test_same_content_shares_image_across_sessions
+ERROR tests/unit/environments/test_blaxel.py::test_start_waits_for_concurrent_build
+ERROR tests/unit/environments/test_blaxel.py::test_start_raises_when_build_fails_outright
+ERROR tests/unit/environments/test_blaxel.py::test_stop_deletes_successful_builder_sandbox_when_requested
+ERROR tests/unit/environments/test_blaxel.py::test_stop_deletes_sandbox_when_requested
+ERROR tests/unit/environments/test_blaxel.py::test_stop_keeps_sandbox_when_delete_false
+ERROR tests/unit/environments/test_blaxel.py::test_upload_and_download_file
+ERROR tests/unit/environments/test_blaxel.py::test_download_dir_recreates_remote_tree
+ERROR tests/unit/environments/test_blaxel.py::test_exec_maps_process_result
+ERROR tests/unit/environments/test_blaxel.py::test_exec_kills_process_on_timeout
+ERROR tests/unit/environments/test_blaxel.py::test_exec_kills_process_when_start_fails
+ERROR tests/unit/environments/test_blaxel.py::test_exec_waits_on_the_named_process
+ERROR tests/unit/environments/test_blaxel.py::test_exec_deadline_covers_process_start
+ERROR tests/unit/environments/test_blaxel.py::test_exec_kills_process_when_cancelled
+ERROR tests/unit/environments/test_blaxel.py::test_exec_reports_wait_error_as_failure
+ERROR tests/unit/environments/test_blaxel.py::test_image_built_reads_the_one_image[BUILT-False-True]
+ERROR tests/unit/environments/test_blaxel.py::test_image_built_reads_the_one_image[BUILT-True-True]
+ERROR tests/unit/environments/test_kernel.py::test_type_is_kernel - Attribute...
+ERROR tests/unit/environments/test_kernel.py::test_capabilities_include_compose_without_gpu_or_network_controls
+ERROR tests/unit/environments/test_kernel.py::test_resource_capabilities_apply_container_limits
+ERROR tests/unit/environments/test_kernel.py::test_sdk_retries_are_disabled
+ERROR tests/unit/environments/test_kernel.py::test_validate_definition_accepts_empty_environment
+ERROR tests/unit/environments/test_kernel.py::test_native_start_uploads_environment_to_workdir
+ERROR tests/unit/environments/test_kernel.py::test_native_mode_rejects_unenforceable_resources[resources0]
+ERROR tests/unit/environments/test_kernel.py::test_native_mode_rejects_unenforceable_resources[resources1]
+ERROR tests/unit/environments/test_kernel.py::test_container_mode_rejects_more_than_eight_cpus
+ERROR tests/unit/environments/test_kernel.py::test_declared_image_enables_container_mode
+ERROR tests/unit/environments/test_kernel.py::test_compose_enables_container_mode
+ERROR tests/unit/environments/test_kernel.py::test_compose_build_contexts_use_normalized_config
+ERROR tests/unit/environments/test_kernel.py::test_compose_rejects_external_build_context[context]
+ERROR tests/unit/environments/test_kernel.py::test_compose_rejects_external_build_context[additional_contexts]
+ERROR tests/unit/environments/test_kernel.py::test_compose_rejects_invalid_normalized_config
+ERROR tests/unit/environments/test_kernel.py::test_validate_definition_rejects_legacy_compose_name
+ERROR tests/unit/environments/test_kernel.py::test_no_network_task_is_rejected
+ERROR tests/unit/environments/test_kernel.py::test_start_creates_session_with_default_timeout_only
+ERROR tests/unit/environments/test_kernel.py::test_headless_mode_is_rejected
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[chrome_policy-value0]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[extensions-value1]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[gpu-True]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[kiosk_mode-True]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[memory-16GiB]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[name-harbor-task]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[network-value6]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[profile-value7]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[proxy-value8]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[proxy_id-proxy-1]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[region-us-west]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[start_url-https://example.com]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[stealth-True]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[tags-value13]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[telemetry-value14]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[timeout_seconds-120]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[vaults-value16]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[video_memory-4GiB]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_each_browser_create_param[viewport-value18]
+ERROR tests/unit/environments/test_kernel.py::test_start_forwards_browser_kwargs
+ERROR tests/unit/environments/test_kernel.py::test_start_ignores_none_kwargs
+ERROR tests/unit/environments/test_kernel.py::test_start_profile_name_only - ...
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs0]
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs1]
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs2]
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs3]
+ERROR tests/unit/environments/test_kernel.py::test_full_browser_objects_conflict_with_compatible_aliases[kwargs4]
+= 419 failed, 14831 passed, 604 skipped, 561 warnings, 220 errors in 60.35s (0:01:00) =

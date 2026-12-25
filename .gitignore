@@ -1,0 +1,15 @@
+.upstream/
+target/
+.venv/
+benchmarks/results/raw/
+benchmarks/results/tmp/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.py[cod]
+.pytest_cache/
+dist/
+*.whl
+*.egg-info/
+.DS_Store

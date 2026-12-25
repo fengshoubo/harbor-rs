@@ -1,0 +1,85 @@
+/home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/fengshoubo/harbor_rust/.upstream/harbor
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, huggingface_hub-2.8.0, hypothesis-6.178.0, anyio-4.16.0, xdist-3.9.0, asyncio-1.5.0
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 697 items
+
+tests/unit/test_pass_at_k.py ..................F...........              [  4%]
+tests/unit/utils/test_redaction.py ..                                    [  4%]
+tests/unit/utils/test_path_safety.py ..F................                 [  7%]
+tests/unit/test_lint.py ................................................ [ 14%]
+........................................................................ [ 24%]
+........................................................................ [ 34%]
+........................................................................ [ 45%]
+........................................................................ [ 55%]
+........................................................................ [ 65%]
+.....................................                                    [ 71%]
+tests/unit/test_trial_queue.py ...............................           [ 75%]
+tests/unit/test_server.py .............................................. [ 82%]
+......................................................................F. [ 92%]
+....................................                                     [ 97%]
+tests/unit/test_server_errors.py .........                               [ 98%]
+tests/unit/test_server_retries.py .......                                [100%]
+
+=================================== FAILURES ===================================
+__________________ test_eligible_k_values_empty_below_two[-3] __________________
+tests/unit/test_pass_at_k.py:88: in test_eligible_k_values_empty_below_two
+    assert _eligible_k_values(max_k) == []
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   OverflowError: can't convert negative int to unsigned
+_________________ test_written_file_is_readable_by_other_users _________________
+tests/unit/utils/test_path_safety.py:51: in test_written_file_is_readable_by_other_users
+    assert (tmp_path / "trajectory.json").stat().st_mode & 0o777 == 0o644
+E   AssertionError: assert (33204 & 511) == 420
+E    +  where 33204 = os.stat_result(st_mode=33204, st_ino=16923962, st_dev=66306, st_nlink=1, st_uid=2102, st_gid=2102, st_size=2, st_atime=1798168093, st_mtime=1798168093, st_ctime=1798168093).st_mode
+E    +    where os.stat_result(st_mode=33204, st_ino=16923962, st_dev=66306, st_nlink=1, st_uid=2102, st_gid=2102, st_size=2, st_atime=1798168093, st_mtime=1798168093, st_ctime=1798168093) = stat()
+E    +      where stat = (PosixPath('/tmp/pytest-of-fengshoubo/pytest-21/test_written_file_is_readable_0') / 'trajectory.json').stat
+______________________ test_authentication_and_body_limit ______________________
+  + Exception Group Traceback (most recent call last):
+  |   File "/home/fengshoubo/harbor_rust/.upstream/harbor/tests/unit/test_server.py", line 1991, in test_authentication_and_body_limit
+  |     service.running(),
+  |     ^^^^^^^^^^^^^^^^^
+  |   File "/home/fengshoubo/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "/home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/server/service.py", line 143, in running
+  |     async with asyncio.TaskGroup() as group:
+  |                ^^^^^^^^^^^^^^^^^^^
+  |   File "/home/fengshoubo/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/asyncio/taskgroups.py", line 71, in __aexit__
+  |     return await self._aexit(et, exc)
+  |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "/home/fengshoubo/.local/share/uv/python/cpython-3.12.14-linux-x86_64-gnu/lib/python3.12/asyncio/taskgroups.py", line 164, in _aexit
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "/home/fengshoubo/harbor_rust/.upstream/harbor/tests/unit/test_server.py", line 2006, in test_authentication_and_body_limit
+    |     assert response.json()["_tag"] == "ContentTooLarge"
+    | AssertionError: assert 'RequestEntityTooLarge' == 'ContentTooLarge'
+    |   
+    |   - ContentTooLarge
+    |   + RequestEntityTooLarge
+    +------------------------------------
+=============================== warnings summary ===============================
+tests/unit/test_pass_at_k.py::test_pass_at_k_matches_reference_over_grid[1]
+  /home/fengshoubo/harbor_rust/.upstream/harbor/.venv/lib/python3.12/site-packages/pytest_asyncio/plugin.py:926: PytestDeprecationWarning: Overriding the "event_loop_policy" fixture is deprecated and will be removed in a future version of pytest-asyncio. Use the "pytest_asyncio_loop_factories" hook to customize event loop creation.
+    warnings.warn(
+
+tests/unit/test_server.py::test_real_trial_executor_preserves_identity_and_publishes_outputs[False]
+tests/unit/test_server.py::test_real_trial_executor_preserves_identity_and_publishes_outputs[True]
+tests/unit/test_server.py::test_agent_concurrency_limits_only_the_agent_phase
+tests/unit/test_server.py::test_agent_concurrency_limits_only_the_agent_phase
+  /home/fengshoubo/harbor_rust/.upstream/harbor/src/harbor/trial/trial.py:1296: DeprecationWarning: Task.checksum will be deprecated soon. Use TrialLock.task.digest from the trial lock when you need the task content hash.
+    task_checksum=self.task.checksum,
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_pass_at_k.py::test_eligible_k_values_empty_below_two[-3]
+FAILED tests/unit/utils/test_path_safety.py::test_written_file_is_readable_by_other_users
+FAILED tests/unit/test_server.py::test_authentication_and_body_limit - Assert...
+============= 3 failed, 694 passed, 5 warnings in 71.21s (0:01:11) =============

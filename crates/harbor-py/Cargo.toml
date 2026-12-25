@@ -1,0 +1,19 @@
+[package]
+name = "harbor-py"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "_harbor_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+harbor-agents.workspace = true
+harbor-core.workspace = true
+harbor-lint.workspace = true
+harbor-orchestrator.workspace = true
+harbor-runtime.workspace = true
+pyo3 = { version = "0.23", features = ["extension-module"] }
+serde_json.workspace = true
+tokio.workspace = true

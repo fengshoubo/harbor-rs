@@ -1,0 +1,20 @@
+version = "1.0"
+
+[metadata]
+author_name = "harbor-bench"
+difficulty = "easy"
+category = "benchmark"
+tags = ["bench", "echo"]
+
+[verifier]
+timeout_sec = 60.0
+
+[agent]
+timeout_sec = 60.0
+
+[environment]
+build_timeout_sec = 120.0
+docker_image = "debian:trixie"
+cpus = 1
+memory_mb = 256
+storage_mb = 1024

@@ -1,0 +1,38 @@
+{
+  "cold_start_version": {
+    "cmd": "harbor --version",
+    "runs": 10,
+    "min_ms": 888.09,
+    "median_ms": 900.66,
+    "p95_ms": 1011.19,
+    "max_ms": 1011.19
+  },
+  "cold_start_help": {
+    "cmd": "harbor --help",
+    "runs": 10,
+    "min_ms": 913.57,
+    "median_ms": 927.16,
+    "p95_ms": 1021.0,
+    "max_ms": 1021.0
+  },
+  "cold_start_agent_list": {
+    "cmd": "harbor agent list",
+    "runs": 5,
+    "min_ms": 908.0,
+    "median_ms": 914.5,
+    "p95_ms": 979.48,
+    "max_ms": 979.48
+  },
+  "lint_100_tasks": {
+    "tasks": 100,
+    "returncode": 1,
+    "wall_sec": 1.12,
+    "tasks_per_sec": 89.25
+  },
+  "data_parse_and_passk": {
+    "n_trial_results_parsed": 5000,
+    "parse_wall_sec": 0.225,
+    "parses_per_sec": 22226.8,
+    "pass_at_k_10x_wall_sec": 0.171
+  }
+}

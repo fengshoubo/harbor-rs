@@ -1,0 +1,172 @@
+{
+  "startup_ms": 51.87,
+  "idle_rss_mb": 10.5,
+  "peak_rss_mb": 12.7,
+  "benchmarks": [
+    {
+      "op": "GET /agents",
+      "concurrency": 10,
+      "total_reqs": 1000,
+      "errors": 0,
+      "wall_sec": 0.724,
+      "qps": 1380.7,
+      "p50_ms": 3.99,
+      "p95_ms": 10.03,
+      "p99_ms": 13.89
+    },
+    {
+      "op": "GET /agents",
+      "concurrency": 50,
+      "total_reqs": 2000,
+      "errors": 0,
+      "wall_sec": 1.704,
+      "qps": 1174.0,
+      "p50_ms": 29.99,
+      "p95_ms": 113.52,
+      "p99_ms": 175.12
+    },
+    {
+      "op": "GET /agents",
+      "concurrency": 100,
+      "total_reqs": 2000,
+      "errors": 0,
+      "wall_sec": 1.762,
+      "qps": 1135.1,
+      "p50_ms": 58.46,
+      "p95_ms": 253.26,
+      "p99_ms": 389.36
+    },
+    {
+      "op": "GET /agents",
+      "concurrency": 250,
+      "total_reqs": 3000,
+      "errors": 0,
+      "wall_sec": 3.958,
+      "qps": 758.0,
+      "p50_ms": 223.6,
+      "p95_ms": 946.99,
+      "p99_ms": 1533.33
+    },
+    {
+      "op": "GET /agents",
+      "concurrency": 500,
+      "total_reqs": 3000,
+      "errors": 0,
+      "wall_sec": 3.982,
+      "qps": 753.3,
+      "p50_ms": 400.28,
+      "p95_ms": 1888.33,
+      "p99_ms": 2849.11
+    },
+    {
+      "op": "GET /agents",
+      "concurrency": 1000,
+      "total_reqs": 3000,
+      "errors": 0,
+      "wall_sec": 5.077,
+      "qps": 591.0,
+      "p50_ms": 892.01,
+      "p95_ms": 4211.39,
+      "p99_ms": 4768.52
+    },
+    {
+      "op": "GET /jobs",
+      "concurrency": 10,
+      "total_reqs": 500,
+      "errors": 0,
+      "wall_sec": 0.77,
+      "qps": 649.4,
+      "p50_ms": 14.03,
+      "p95_ms": 26.34,
+      "p99_ms": 49.01
+    },
+    {
+      "op": "GET /jobs",
+      "concurrency": 50,
+      "total_reqs": 1000,
+      "errors": 0,
+      "wall_sec": 1.629,
+      "qps": 614.0,
+      "p50_ms": 57.03,
+      "p95_ms": 216.64,
+      "p99_ms": 332.46
+    },
+    {
+      "op": "GET /jobs",
+      "concurrency": 100,
+      "total_reqs": 1000,
+      "errors": 0,
+      "wall_sec": 1.343,
+      "qps": 744.7,
+      "p50_ms": 86.61,
+      "p95_ms": 396.43,
+      "p99_ms": 627.86
+    },
+    {
+      "op": "GET /jobs",
+      "concurrency": 250,
+      "total_reqs": 1000,
+      "errors": 0,
+      "wall_sec": 1.078,
+      "qps": 928.0,
+      "p50_ms": 167.06,
+      "p95_ms": 752.54,
+      "p99_ms": 996.65
+    },
+    {
+      "op": "GET /jobs",
+      "concurrency": 500,
+      "total_reqs": 1000,
+      "errors": 0,
+      "wall_sec": 1.04,
+      "qps": 961.7,
+      "p50_ms": 340.89,
+      "p95_ms": 925.73,
+      "p99_ms": 977.56
+    },
+    {
+      "op": "POST /jobs/submit (dry_run)",
+      "concurrency": 10,
+      "total_reqs": 300,
+      "errors": 0,
+      "wall_sec": 0.288,
+      "qps": 1042.1,
+      "p50_ms": 10.2,
+      "p95_ms": 11.16,
+      "p99_ms": 12.31
+    },
+    {
+      "op": "POST /jobs/submit (dry_run)",
+      "concurrency": 50,
+      "total_reqs": 500,
+      "errors": 0,
+      "wall_sec": 0.524,
+      "qps": 954.5,
+      "p50_ms": 35.69,
+      "p95_ms": 141.74,
+      "p99_ms": 191.9
+    },
+    {
+      "op": "POST /jobs/submit (dry_run)",
+      "concurrency": 100,
+      "total_reqs": 500,
+      "errors": 0,
+      "wall_sec": 0.527,
+      "qps": 949.4,
+      "p50_ms": 71.16,
+      "p95_ms": 254.62,
+      "p99_ms": 393.34
+    },
+    {
+      "op": "POST /jobs/submit (dry_run)",
+      "concurrency": 250,
+      "total_reqs": 500,
+      "errors": 0,
+      "wall_sec": 0.539,
+      "qps": 927.0,
+      "p50_ms": 188.99,
+      "p95_ms": 468.92,
+      "p99_ms": 506.75
+    }
+  ]
+}

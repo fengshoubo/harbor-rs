@@ -1,0 +1,52 @@
+{
+  "levels": [
+    {
+      "n_concurrent": 1,
+      "returncode": 0,
+      "wall_sec": 0.636,
+      "succeeded": 1,
+      "failed": 0,
+      "throughput_trials_per_sec": 1.57
+    },
+    {
+      "n_concurrent": 4,
+      "returncode": 0,
+      "wall_sec": 0.818,
+      "succeeded": 4,
+      "failed": 0,
+      "throughput_trials_per_sec": 4.89
+    },
+    {
+      "n_concurrent": 8,
+      "returncode": 0,
+      "wall_sec": 1.208,
+      "succeeded": 8,
+      "failed": 0,
+      "throughput_trials_per_sec": 6.62
+    },
+    {
+      "n_concurrent": 16,
+      "returncode": 0,
+      "wall_sec": 2.35,
+      "succeeded": 16,
+      "failed": 0,
+      "throughput_trials_per_sec": 6.81
+    },
+    {
+      "n_concurrent": 32,
+      "returncode": 0,
+      "wall_sec": 4.447,
+      "succeeded": 32,
+      "failed": 0,
+      "throughput_trials_per_sec": 7.2
+    },
+    {
+      "n_concurrent": 64,
+      "returncode": 0,
+      "wall_sec": 8.787,
+      "succeeded": 64,
+      "failed": 0,
+      "throughput_trials_per_sec": 7.28
+    }
+  ]
+}

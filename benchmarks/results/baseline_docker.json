@@ -1,0 +1,58 @@
+{
+  "upstream_docker_compose_available": false,
+  "upstream_docker_compose_error": "docker: unknown command: docker compose\n\nRun 'docker --help' for more information",
+  "docker_default_bridge_network_pool_ceiling": 28,
+  "docker_network_exhaustion_error": "Error response from daemon: all predefined address pools have been fully subnetted",
+  "raw_docker_cli_default_bridge_levels": [
+    {
+      "n_concurrent": 1,
+      "wall_sec": 0.52,
+      "succeeded": 1,
+      "failed": 0,
+      "throughput_trials_per_sec": 1.92,
+      "p50_sec": 0.303,
+      "p99_sec": 0.303,
+      "errors": []
+    },
+    {
+      "n_concurrent": 4,
+      "wall_sec": 0.756,
+      "succeeded": 4,
+      "failed": 0,
+      "throughput_trials_per_sec": 5.29,
+      "p50_sec": 0.442,
+      "p99_sec": 0.479,
+      "errors": []
+    },
+    {
+      "n_concurrent": 8,
+      "wall_sec": 1.4,
+      "succeeded": 8,
+      "failed": 0,
+      "throughput_trials_per_sec": 5.71,
+      "p50_sec": 0.643,
+      "p99_sec": 1.158,
+      "errors": []
+    },
+    {
+      "n_concurrent": 16,
+      "wall_sec": 2.411,
+      "succeeded": 16,
+      "failed": 0,
+      "throughput_trials_per_sec": 6.63,
+      "p50_sec": 1.571,
+      "p99_sec": 2.117,
+      "errors": []
+    },
+    {
+      "n_concurrent": 32,
+      "wall_sec": 4.682,
+      "succeeded": 32,
+      "failed": 0,
+      "throughput_trials_per_sec": 6.83,
+      "p50_sec": 2.704,
+      "p99_sec": 4.429,
+      "errors": []
+    }
+  ]
+}

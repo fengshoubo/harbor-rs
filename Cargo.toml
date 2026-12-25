@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/harbor-core",
+    "crates/harbor-runtime",
+    "crates/harbor-agents",
+    "crates/harbor-verifier",
+    "crates/harbor-orchestrator",
+    "crates/harbor-lint",
+    "crates/harbor-server",
+    "crates/harbor-cli",
+    "crates/harbor-py",
+]
+
+[workspace.package]
+version = "0.31.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+axum = { version = "0.8", features = ["json", "query", "tokio", "http1", "http2"] }
+bytes = "1.9"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive", "env"] }
+dashmap = "6.1"
+futures = "0.3"
+hex = "0.4"
+http = "1.2"
+libc = "0.2"
+lru = "0.12"
+minijinja = "2.5"
+parking_lot = "0.12"
+rayon = "1.10"
+regex = "1.11"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+rusqlite = { version = "0.32", features = ["bundled", "functions", "chrono", "serde_json"] }
+schemars = { version = "0.8", features = ["uuid1", "chrono"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+sha2 = "0.10"
+tar = "0.4"
+tempfile = "3.14"
+tokio = { version = "1.43", features = ["full"] }
+toml = "0.8"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["cors", "trace", "limit"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
+walkdir = "2.5"
+
+harbor-core = { path = "crates/harbor-core" }
+harbor-runtime = { path = "crates/harbor-runtime" }
+harbor-agents = { path = "crates/harbor-agents" }
+harbor-verifier = { path = "crates/harbor-verifier" }
+harbor-orchestrator = { path = "crates/harbor-orchestrator" }
+harbor-lint = { path = "crates/harbor-lint" }
+harbor-server = { path = "crates/harbor-server" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

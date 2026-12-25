@@ -1,0 +1,8 @@
+harbor-rs
+Copyright 2026 Harbor-rs Contributors
+
+This product includes design, API contracts, SQLite schema definitions, and
+compatibility tests derived from Harbor (harbor-framework/harbor), developed by
+the Harbor Framework Team / Laude Institute and licensed under the Apache
+License, Version 2.0:
+https://github.com/harbor-framework/harbor
