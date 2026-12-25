@@ -74,24 +74,32 @@ def test_reward_and_pytest_summary_parsers() -> None:
 def test_tb4_task_toml_and_ctrf_parsers() -> None:
     toml_text = (
         'schema_version = "2.0"\n'
-        'artifacts = ["/app/", "/app/out.csv"]\n'
+        'artifacts = ["/app/", { source = "/usr/local/lib/pkg", exclude = ["__pycache__", "*.pyc"] }]\n'
         '[verifier]\n'
         'environment_mode = "separate"\n'
         'timeout_sec = 900.0\n'
+        '[[verifier.collect]]\n'
+        'command = "git diff > /tmp/agent.patch"\n'
         '[environment]\n'
         'cpus = 4\n'
         'memory_mb = 8192\n'
         'docker_image = "harborframework/terminal-bench:demo-env@sha256:abc"\n'
     )
     cfg = _parse_task_toml(toml_text)
-    assert cfg["artifacts"] == ["/app/", "/app/out.csv"]
+    assert cfg["artifacts"] == ["/app/", "/usr/local/lib/pkg"]
+    assert cfg["artifact_specs"] == [
+        {"source": "/app/", "exclude": []},
+        {"source": "/usr/local/lib/pkg", "exclude": ["__pycache__", "*.pyc"]},
+    ]
+    assert cfg["verifier_collect"] == ["git diff > /tmp/agent.patch"]
     assert cfg["verifier_env_mode"] == "separate"
     assert cfg["memory_mb"] == 8192
     assert cfg["cpus"] == 4.0
     assert cfg["docker_image"] == "harborframework/terminal-bench:demo-env@sha256:abc"
 
-    cmd = _build_artifact_pack_cmd(cfg["artifacts"], "/tmp/harbor_artifacts.tar")
-    assert "tar -C / -cf /tmp/harbor_artifacts.tar" in cmd
+    cmd = _build_artifact_pack_cmd(cfg["artifact_specs"], "/tmp/harbor_artifacts.tar")
+    assert "tar -C /" in cmd and "-rf /tmp/harbor_artifacts.tar" in cmd
+    assert "--exclude=" in cmd and "*.pyc" in cmd
     present, missing = _parse_artifact_markers(
         "__ARTIFACT_PRESENT__:/app/\n__ARTIFACT_MISSING__:/app/out.csv\n"
     )

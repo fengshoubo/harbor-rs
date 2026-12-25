@@ -18,7 +18,7 @@ output_fields:
   text: [id, data, info]
 resources:
   num_cpus: 4
-  memory: 12884901888
+  memory: 21474836480
 config:
   - name: model
     type: str
@@ -58,7 +58,7 @@ config:
     label: Optional local path to harbor binary (for offline tests)
   - name: pull_retries
     type: int
-    default: 6
+    default: 8
     label: Max retry attempts for sandbox image pulls on transient registry errors
   - name: pull_stagger_s
     type: str

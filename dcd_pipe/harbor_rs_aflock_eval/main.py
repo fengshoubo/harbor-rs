@@ -221,10 +221,12 @@ def _extract_pytest_summary(log_text: str) -> str:
 
 
 def _parse_task_toml(task_toml_text: str) -> dict[str, Any]:
-    """Extract artifacts, verifier environment_mode, and resource hints from task.toml."""
+    """Extract artifacts (str or dict), collect hooks, mode, and resource hints from task.toml."""
     out: dict[str, Any] = {
         "artifacts": [],
+        "artifact_specs": [],
         "verifier_env_mode": "",
+        "verifier_collect": [],
         "memory_mb": None,
         "cpus": None,
         "docker_image": "",
@@ -239,10 +241,29 @@ def _parse_task_toml(task_toml_text: str) -> dict[str, Any]:
         return out
     raw_artifacts = parsed.get("artifacts")
     if isinstance(raw_artifacts, list):
-        out["artifacts"] = [str(p).strip() for p in raw_artifacts if str(p).strip()]
+        for item in raw_artifacts:
+            if isinstance(item, str):
+                src = item.strip()
+                if src:
+                    out["artifacts"].append(src)
+                    out["artifact_specs"].append({"source": src, "exclude": []})
+            elif isinstance(item, dict):
+                src = str(item.get("source") or "").strip()
+                raw_exc = item.get("exclude") or []
+                excludes = [str(e).strip() for e in raw_exc if str(e).strip()] if isinstance(raw_exc, list) else []
+                if src:
+                    out["artifacts"].append(src)
+                    out["artifact_specs"].append({"source": src, "exclude": excludes})
     verifier = parsed.get("verifier")
     if isinstance(verifier, dict):
         out["verifier_env_mode"] = str(verifier.get("environment_mode") or "").strip().lower()
+        raw_collect = verifier.get("collect")
+        if isinstance(raw_collect, list):
+            for entry in raw_collect:
+                if isinstance(entry, dict) and str(entry.get("command") or "").strip():
+                    out["verifier_collect"].append(str(entry["command"]).strip())
+                elif isinstance(entry, str) and entry.strip():
+                    out["verifier_collect"].append(entry.strip())
     env = parsed.get("environment")
     if isinstance(env, dict):
         if env.get("memory_mb") is not None:
@@ -294,23 +315,44 @@ def _parse_ctrf_json(raw_text: str) -> tuple[dict[str, Any], list[dict[str, str]
     return summary, tests_out
 
 
-def _build_artifact_pack_cmd(artifacts: list[str], tar_dest: str) -> str:
-    """Build a POSIX sh command that packs existing artifact paths into tar_dest."""
-    targets = [p for p in artifacts if p.startswith("/")] or ["/app"]
-    quoted = " ".join(shlex.quote(p) for p in targets)
-    return (
-        "PRESENT=''; MISSING=''; "
-        f"for p in {quoted}; do "
-        "if [ -e \"$p\" ]; then "
-        "rel=\"${p#/}\"; "
-        "PRESENT=\"$PRESENT $rel\"; "
-        "printf '__ARTIFACT_PRESENT__:%s\\n' \"$p\"; "
-        "else "
-        "printf '__ARTIFACT_MISSING__:%s\\n' \"$p\"; "
-        "fi; "
-        "done; "
-        f"if [ -n \"$PRESENT\" ]; then tar -C / -cf {shlex.quote(tar_dest)} $PRESENT; fi"
-    )
+def _build_artifact_pack_cmd(artifacts: list[Any], tar_dest: str) -> str:
+    """Build a POSIX sh command that packs existing artifact specs (with excludes) into tar_dest."""
+    specs: list[dict[str, Any]] = []
+    for item in artifacts:
+        if isinstance(item, dict):
+            src = str(item.get("source") or "").strip()
+            exc = [str(e).strip() for e in (item.get("exclude") or []) if str(e).strip()]
+            if src.startswith("/"):
+                specs.append({"source": src, "exclude": exc})
+        elif isinstance(item, str) and item.strip().startswith("/"):
+            specs.append({"source": item.strip(), "exclude": []})
+    if not specs:
+        specs = [{"source": "/app", "exclude": []}]
+
+    parts = [f"rm -f {shlex.quote(tar_dest)}"]
+    td_q = shlex.quote(tar_dest)
+    for spec in specs:
+        src = spec["source"]
+        rel = src.lstrip("/").rstrip("/") or "."
+        src_q = shlex.quote(src)
+        rel_q = shlex.quote(rel)
+        exc_flags: list[str] = []
+        for pat in spec["exclude"]:
+            clean_pat = pat[2:] if pat.startswith("./") else pat
+            if "/" in clean_pat or "*" in clean_pat or clean_pat in ("__pycache__", ".git", ".venv", "node_modules"):
+                exc_flags.append(f"--exclude={shlex.quote(clean_pat)}")
+            if rel != "." and not clean_pat.startswith("*"):
+                exc_flags.append(f"--exclude={shlex.quote(f'{rel}/{clean_pat}')}")
+        exc_str = (" " + " ".join(dict.fromkeys(exc_flags))) if exc_flags else ""
+        parts.append(
+            f"if [ -e {src_q} ]; then "
+            f"printf '__ARTIFACT_PRESENT__:%s\\n' {src_q}; "
+            f"tar -C / -rf {td_q}{exc_str} {rel_q}; "
+            f"else "
+            f"printf '__ARTIFACT_MISSING__:%s\\n' {src_q}; "
+            f"fi"
+        )
+    return "; ".join(parts)
 
 
 def _parse_artifact_markers(stdout: str) -> tuple[list[str], list[str]]:
@@ -664,7 +706,9 @@ def _run_one_real_task(
             and (bool(verifier_image) or (task_dir / "tests" / "Dockerfile").is_file())
         )
         meta["verifier_env_mode"] = task_cfg["verifier_env_mode"] or "shared"
+        t_lint = time.monotonic()
         lint_ok, lint_issues, lint_rc = _run_harbor_lint(harbor_bin, task_dir)
+        meta["lint_ms"] = round((time.monotonic() - t_lint) * 1000.0, 2)
         meta["lint_ok"] = lint_ok
         meta["lint_rc"] = lint_rc
         meta["lint_issue_count"] = len(lint_issues)
@@ -703,7 +747,7 @@ def _run_one_real_task(
 
         # 3. Start isolated DinD container & stage aflock + CA bundle
         ca_bundle = _worker_ca_bundle()
-        eff_mem_mb = min(max(container_memory_mb, task_cfg["memory_mb"] or 0), 8192)
+        eff_mem_mb = min(max(container_memory_mb, task_cfg["memory_mb"] or 0), 16384)
         eff_cpus = min(max(container_cpus, float(task_cfg["cpus"] or 0)), 4.0)
         mem_bytes = eff_mem_mb * 1024 * 1024 if eff_mem_mb > 0 else None
         cpus = eff_cpus if eff_cpus > 0 else None
@@ -799,7 +843,17 @@ def _run_one_real_task(
 
             # 5. Verifier phase: separate container or single-container verbatim test.sh
             if use_separate_verifier:
-                pack_cmd = _build_artifact_pack_cmd(task_cfg["artifacts"], "/tmp/harbor_artifacts.tar")
+                collect_cmds = list(task_cfg.get("verifier_collect") or [])
+                if collect_cmds:
+                    collect_results: list[dict[str, Any]] = []
+                    for c_cmd in collect_cmds:
+                        c_res = sb.run(f"sh -c {shlex.quote(c_cmd)}", user="0", deadline_s=120, lifecycle=ctx.lifecycle)
+                        collect_results.append({
+                            "rc": _sb_rc(c_res),
+                            "out": _tail(_sb_out(c_res), 400),
+                        })
+                    meta["collect_hooks_ran"] = collect_results
+                pack_cmd = _build_artifact_pack_cmd(task_cfg.get("artifact_specs") or task_cfg["artifacts"], "/tmp/harbor_artifacts.tar")
                 pack_res = sb.run(pack_cmd, user="0", deadline_s=120, lifecycle=ctx.lifecycle)
                 artifacts_present, artifacts_missing = _parse_artifact_markers(
                     str(getattr(pack_res, "stdout", "") or "")
@@ -892,8 +946,10 @@ def _run_one_real_task(
                 if artifacts_tar_local.is_file() and artifacts_tar_local.stat().st_size > 0:
                     ver_sb.copy_in(artifacts_tar_local, "/tmp/harbor_artifacts.tar")
                     ext_res = ver_sb.run(
-                        "tar -C / -xf /tmp/harbor_artifacts.tar --no-same-owner --unlink-first "
-                        "&& rm -f /tmp/harbor_artifacts.tar "
+                        "rm -rf /tmp/hb_art_stage && mkdir -p /tmp/hb_art_stage "
+                        "&& tar -C /tmp/hb_art_stage -xf /tmp/harbor_artifacts.tar --no-same-owner "
+                        "&& cp -af --remove-destination /tmp/hb_art_stage/. / "
+                        "&& rm -rf /tmp/hb_art_stage /tmp/harbor_artifacts.tar "
                         "&& if [ -d /app ]; then chmod -R a+rX /app; fi",
                         user="0",
                         deadline_s=120,
