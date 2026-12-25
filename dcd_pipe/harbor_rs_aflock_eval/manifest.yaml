@@ -1,0 +1,58 @@
+name: harbor_rs_aflock_eval
+authors: [fengshoubo1@huawei.com]
+description: |
+  End-to-end real Harbor evaluation pipe powered by harbor-rs (Rust lint and
+  task schema validation), DCD sandboxed DinD containers (ctx.sandbox), and
+  DCD's real aflock coding agent calling the built-in DeepSeek model
+  (deepseek-v4.1-flash-1214-main). Runs verbatim Harbor tasks (Dockerfile,
+  instruction.md, tests/test.sh + pytest), emits ATIF-v2.0 trajectories and
+  verifier rewards directly into the output Lance dataset.
+operation: map
+sandbox: true
+agent: true
+network: true
+tags: [harbor, rust, aflock, deepseek, sandbox, eval, real]
+input_fields:
+  text: [id, data, info]
+output_fields:
+  text: [id, data, info]
+resources:
+  num_cpus: 4
+  memory: 8589934592
+config:
+  - name: model
+    type: str
+    default: "deepseek-v4.1-flash-1214-main"
+    label: Built-in DCD model slug passed to aflock
+  - name: mode
+    type: str
+    default: "cli"
+    label: Built-in aflock harness mode (empty = site default)
+  - name: agent_timeout_s
+    type: int
+    default: 360
+    label: Wall-clock budget (seconds) for aflock solve phase per task
+  - name: verifier_timeout_s
+    type: int
+    default: 240
+    label: Wall-clock budget (seconds) for Harbor tests/test.sh grading phase
+  - name: container_memory_mb
+    type: int
+    default: 4096
+    label: Memory limit (MiB) for each task DinD container
+  - name: container_cpus
+    type: str
+    default: "2.0"
+    label: CPU limit for each task DinD container
+  - name: keep_trajectory
+    type: bool
+    default: true
+    label: Store ATIF-v2.0 trajectory and agent event trace inside info.harbor
+  - name: log_tail_chars
+    type: int
+    default: 8000
+    label: Max trailing chars kept from verifier and agent logs
+  - name: harbor_bin_override
+    type: str
+    default: ""
+    label: Optional local path to harbor binary (for offline tests)

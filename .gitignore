@@ -13,4 +13,4 @@ dist/
 *.whl
 *.egg-info/
 .DS_Store
-dcd_pipe/harbor_rs_rollout/assets/*.tar.gz
+dcd_pipe/*/assets/*.tar.gz

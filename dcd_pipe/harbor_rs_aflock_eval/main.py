@@ -1,0 +1,684 @@
+"""Real end-to-end Harbor evaluation pipe: harbor-rs + ctx.sandbox + aflock + DeepSeek.
+
+Every row executes a verbatim Harbor task (``task.toml``, ``instruction.md``,
+``environment/Dockerfile``, ``tests/test.sh`` + pytest) inside its own isolated
+DinD container on DCD:
+
+1. Materialize the task directory and run native Rust ``harbor lint --json``.
+2. Build the task's verbatim ``environment/Dockerfile`` via ``ctx.sandbox.build()``.
+3. Start an isolated container via ``ctx.sandbox.create()``, stage ``aflock``
+   via ``ctx.agent.stage_binary()``, and copy the worker's CA bundle in.
+4. Run ``ctx.agent.run(instruction, session=sb, model=..., mode="cli")`` so
+   DCD's real ``aflock`` agent drives the built-in DeepSeek model inside the container.
+5. Copy verbatim ``tests/*`` to ``/tests``, execute ``tests/test.sh``, read
+   ``/logs/verifier/reward.txt`` and pytest stdout, and emit an ``ATIF-v2.0``
+   trajectory plus full metrics into ``info.harbor``.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import ssl
+import subprocess
+import tarfile
+import tempfile
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+from dcd_cli.pipe import PipeContext
+
+PIPE_ROOT = Path(__file__).resolve().parent
+BUNDLED_HARBOR_TAR = PIPE_ROOT / "assets" / "harbor-bin.tar.gz"
+BUNDLED_PYTEST_TAR = PIPE_ROOT / "assets" / "pytest-verifier.tar.gz"
+RUNTIME_DIR = Path("/tmp/harbor_rs_eval_bin")
+CA_DATA_DIR = "/opt/aflock-data"
+CA_BUNDLE_IN_CONTAINER = f"{CA_DATA_DIR}/ca-certificates.crt"
+LOGS_DIRS = "/logs/agent /logs/verifier /logs/artifacts"
+TESTS_DIR = "/tests"
+TEST_SCRIPT = f"{TESTS_DIR}/test.sh"
+TEST_STDOUT = "/logs/verifier/test-stdout.txt"
+REWARD_TEXT = "/logs/verifier/reward.txt"
+REWARD_JSON = "/logs/verifier/reward.json"
+
+_INIT_LOCK = threading.Lock()
+_CACHED_HARBOR_BIN: Path | None = None
+_CACHED_HARBOR_VER: str = ""
+_SAFE_RE = re.compile(r"[^a-z0-9._-]+")
+_PYTEST_SUMMARY_RE = re.compile(
+    r"(?:=+\s*)?(\d+\s+(?:passed|failed|error|errors|skipped|xfailed|xpassed).*?)(?:\s+in\s+[\d.]+s)?(?:\s*=+)?$",
+    re.MULTILINE,
+)
+
+
+def _worker_ca_bundle() -> Path | None:
+    for candidate in (
+        os.environ.get("SSL_CERT_FILE", ""),
+        ssl.get_default_verify_paths().cafile or "",
+    ):
+        if candidate and Path(candidate).is_file():
+            return Path(candidate).resolve()
+    try:
+        import certifi  # type: ignore[import-not-found]
+        p = Path(certifi.where())
+        if p.is_file():
+            return p.resolve()
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _stage_harbor_bin(override: str) -> tuple[Path, str]:
+    global _CACHED_HARBOR_BIN, _CACHED_HARBOR_VER
+    if override:
+        p = Path(override)
+        if not p.is_file():
+            raise FileNotFoundError(f"harbor_bin_override not found: {p}")
+        ver = subprocess.check_output([str(p), "--version"], text=True, timeout=10).strip()
+        return p, ver
+
+    with _INIT_LOCK:
+        if _CACHED_HARBOR_BIN is not None and _CACHED_HARBOR_BIN.is_file():
+            return _CACHED_HARBOR_BIN, _CACHED_HARBOR_VER
+        if not BUNDLED_HARBOR_TAR.is_file():
+            raise FileNotFoundError(f"Bundled harbor binary missing: {BUNDLED_HARBOR_TAR}")
+        RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+        dst = RUNTIME_DIR / "harbor"
+        tmp = RUNTIME_DIR / f"harbor.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp"
+        with tarfile.open(BUNDLED_HARBOR_TAR, "r:gz") as tf:
+            for m in tf.getmembers():
+                if Path(m.name).name == "harbor" and m.isfile():
+                    src = tf.extractfile(m)
+                    if src is None:
+                        continue
+                    with src, tmp.open("wb") as out:
+                        shutil.copyfileobj(src, out, length=1 << 20)
+                    tmp.chmod(0o755)
+                    tmp.replace(dst)
+                    break
+        if not dst.is_file():
+            raise RuntimeError(f"'harbor' entry not found in {BUNDLED_HARBOR_TAR}")
+        ver = subprocess.check_output([str(dst), "--version"], text=True, timeout=15).strip()
+        _CACHED_HARBOR_BIN = dst
+        _CACHED_HARBOR_VER = ver
+        return dst, ver
+
+
+def _safe_tag_slug(raw: str) -> str:
+    slug = _SAFE_RE.sub("-", raw.lower()).strip("-._")
+    digest = hashlib.sha1(raw.encode("utf-8")).hexdigest()[:6]
+    return f"{slug[:32] or 'task'}-{digest}"
+
+
+def _write_b64_tree(root: Path, files: dict[str, str]) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    for rel, b64 in (files or {}).items():
+        rel_path = Path(rel)
+        if rel_path.is_absolute() or ".." in rel_path.parts:
+            continue
+        target = root / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        raw = base64.b64decode(b64.encode("ascii"))
+        target.write_bytes(raw)
+        if rel_path.suffix == ".sh":
+            target.chmod(0o755)
+
+
+def _extract_base_image(dockerfile_text: str) -> str:
+    for line in dockerfile_text.splitlines():
+        s = line.strip()
+        if s.upper().startswith("FROM "):
+            parts = s.split()
+            return parts[1] if len(parts) > 1 else s
+    return ""
+
+
+def _run_harbor_lint(harbor_bin: Path, task_dir: Path) -> tuple[bool, list[dict[str, Any]], int]:
+    proc = subprocess.run(
+        [str(harbor_bin), "lint", "--json", str(task_dir)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    issues: list[dict[str, Any]] = []
+    if proc.stdout.strip().startswith("["):
+        try:
+            parsed = json.loads(proc.stdout)
+            if isinstance(parsed, list):
+                issues = parsed
+        except json.JSONDecodeError:
+            pass
+    return proc.returncode == 0, issues, proc.returncode
+
+
+def _sb_rc(res: Any) -> int:
+    val = getattr(res, "returncode", getattr(res, "exit_code", -1))
+    return int(val) if val is not None else -1
+
+
+def _sb_out(res: Any) -> str:
+    out = str(getattr(res, "stdout", "") or "")
+    err = str(getattr(res, "stderr", "") or "")
+    return (out + ("\n" + err if err else "")).strip()
+
+
+def _tail(text: str, limit: int) -> str:
+    if limit <= 0 or len(text) <= limit:
+        return text
+    return "...[truncated]\n" + text[-limit:]
+
+
+def _parse_reward(text: str) -> tuple[float | None, dict[str, Any]]:
+    rewards: dict[str, Any] = {}
+    txt_marker = "__HARBOR_REWARD_TXT__:"
+    json_marker = "__HARBOR_REWARD_JSON__:"
+    if json_marker in text:
+        blob = text.split(json_marker, 1)[1].strip().splitlines()[0].strip()
+        if blob and blob != "MISSING":
+            try:
+                parsed = json.loads(blob)
+                if isinstance(parsed, dict):
+                    rewards.update(parsed)
+            except json.JSONDecodeError:
+                pass
+    if txt_marker in text:
+        after = text.split(txt_marker, 1)[1]
+        if json_marker in after:
+            after = after.split(json_marker, 1)[0]
+        val_str = after.strip().splitlines()[0].strip() if after.strip() else ""
+        if val_str and val_str != "MISSING":
+            try:
+                rewards.setdefault("reward", float(val_str))
+            except ValueError:
+                pass
+    r = rewards.get("reward")
+    if isinstance(r, (int, float)):
+        return float(r), rewards
+    return None, rewards
+
+
+def _extract_pytest_summary(log_text: str) -> str:
+    matches = _PYTEST_SUMMARY_RE.findall(log_text)
+    if matches:
+        return matches[-1].strip()[:240]
+    for line in reversed(log_text.splitlines()):
+        s = line.strip()
+        if "passed" in s or "failed" in s or "error" in s.lower():
+            return s[:240]
+    return ""
+
+
+def parse_aflock_ndjson(
+    raw_stdout: str,
+    instruction: str,
+    model: str,
+    *,
+    session_id: str = "",
+) -> dict[str, Any]:
+    """Parse ``aflock --json`` NDJSON stream into an ATIF-v2.0 trajectory + counters."""
+    steps: list[dict[str, Any]] = [
+        {"step_id": 1, "source": "user", "message": instruction},
+    ]
+    event_types: dict[str, int] = {}
+    prompt_tokens = 0
+    completion_tokens = 0
+    cached_tokens = 0
+    n_turns = 0
+    n_tool_calls = 0
+    stop_reason = ""
+    final_text = ""
+    pending_tool_calls: list[dict[str, Any]] = []
+    pending_observations: list[dict[str, Any]] = []
+    assistant_buf: list[str] = []
+    thinking_buf: list[str] = []
+    error_msgs: list[str] = []
+    meta_events: list[dict[str, Any]] = []
+    sample_events: list[dict[str, Any]] = []
+
+    def flush_agent_step() -> None:
+        nonlocal n_turns, final_text
+        if not assistant_buf and not pending_tool_calls and not pending_observations and not thinking_buf:
+            return
+        msg_text = "".join(assistant_buf).strip()[:4000]
+        if msg_text:
+            final_text = msg_text
+        step: dict[str, Any] = {
+            "step_id": len(steps) + 1,
+            "source": "agent",
+            "model_name": model,
+            "message": msg_text,
+        }
+        if thinking_buf:
+            step["reasoning_content"] = "".join(thinking_buf).strip()[:2000]
+        if pending_tool_calls:
+            step["tool_calls"] = list(pending_tool_calls)
+        if pending_observations:
+            step["observation"] = {"results": list(pending_observations)}
+        steps.append(step)
+        n_turns += 1
+        assistant_buf.clear()
+        thinking_buf.clear()
+        pending_tool_calls.clear()
+        pending_observations.clear()
+
+    def add_usage(u: Any) -> None:
+        nonlocal prompt_tokens, completion_tokens, cached_tokens
+        if not isinstance(u, dict):
+            return
+        prompt_tokens += int(u.get("input_tokens") or u.get("prompt_tokens") or 0)
+        completion_tokens += int(u.get("output_tokens") or u.get("completion_tokens") or 0)
+        cached_tokens += int(u.get("cached_tokens") or u.get("cache_read_input_tokens") or 0)
+
+    for line in raw_stdout.splitlines():
+        s = line.strip()
+        if not s or not s.startswith("{"):
+            continue
+        try:
+            ev = json.loads(s)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(ev, dict):
+            continue
+        etype = str(ev.get("type") or ev.get("event") or ev.get("kind") or "unknown")
+        event_types[etype] = event_types.get(etype, 0) + 1
+        if len(sample_events) < 5:
+            sample_events.append({k: (v[:160] if isinstance(v, str) else v) for k, v in list(ev.items())[:8]})
+
+        if isinstance(ev.get("usage"), dict):
+            add_usage(ev["usage"])
+
+        low = etype.lower()
+        if low in ("assistant", "message", "text", "text_delta", "assistant_message", "content"):
+            txt = ev.get("text") or ev.get("content") or ev.get("delta") or ""
+            if isinstance(txt, str) and txt:
+                assistant_buf.append(txt)
+                final_text = txt if low in ("assistant", "message", "assistant_message") else final_text
+            elif isinstance(txt, list):
+                for part in txt:
+                    if isinstance(part, dict) and part.get("type") == "text" and part.get("text"):
+                        assistant_buf.append(str(part["text"]))
+        elif low in ("thinking", "reasoning", "thinking_delta"):
+            txt = ev.get("text") or ev.get("content") or ev.get("thinking") or ev.get("delta") or ""
+            if isinstance(txt, str) and txt:
+                thinking_buf.append(txt)
+        elif low in ("tool_call", "tool_use", "tool.call", "tool_start", "function_call"):
+            n_tool_calls += 1
+            tc_id = str(ev.get("id") or ev.get("call_id") or ev.get("tool_call_id") or f"tc_{n_tool_calls}")
+            fname = str(ev.get("name") or ev.get("tool") or ev.get("function") or "tool")
+            args = ev.get("arguments") or ev.get("input") or ev.get("args") or {}
+            pending_tool_calls.append({
+                "tool_call_id": tc_id,
+                "function_name": fname,
+                "arguments": args if isinstance(args, (dict, str)) else str(args)[:1000],
+            })
+        elif low in ("tool_result", "tool.result", "tool_output", "tool_end", "function_result"):
+            out = ev.get("output") or ev.get("result") or ev.get("content") or ""
+            pending_observations.append({
+                "tool_call_id": str(ev.get("id") or ev.get("call_id") or ev.get("tool_call_id") or ""),
+                "output": (out if isinstance(out, str) else json.dumps(out, ensure_ascii=False))[:1500],
+                "is_error": bool(ev.get("is_error") or ev.get("error")),
+            })
+            flush_agent_step()
+        elif low in ("turn_end", "step_end", "message_stop"):
+            flush_agent_step()
+        elif low in ("chat_meta", "meta", "usage", "stats"):
+            meta_events.append({k: v for k, v in ev.items() if k != "raw"})
+            for key in ("tokens", "total_usage", "stats", "metrics"):
+                if isinstance(ev.get(key), dict):
+                    add_usage(ev[key])
+            if any(k in ev for k in ("input_tokens", "prompt_tokens", "output_tokens", "completion_tokens")):
+                add_usage(ev)
+        elif low in ("done", "result", "final", "session.result", "end"):
+            flush_agent_step()
+            meta_events.append({k: (v[:300] if isinstance(v, str) else v) for k, v in ev.items()})
+            stop_reason = str(ev.get("stop_reason") or ev.get("reason") or ev.get("status") or stop_reason)
+            if isinstance(ev.get("result"), str) and ev["result"]:
+                final_text = ev["result"]
+            if isinstance(ev.get("text"), str) and ev["text"]:
+                final_text = ev["text"]
+            for key in ("tokens", "total_usage", "stats", "metrics"):
+                if isinstance(ev.get(key), dict):
+                    add_usage(ev[key])
+            if any(k in ev for k in ("input_tokens", "prompt_tokens", "output_tokens", "completion_tokens")):
+                add_usage(ev)
+        elif low == "error":
+            error_msgs.append(str(ev.get("message") or ev.get("error") or ev)[:500])
+
+    flush_agent_step()
+
+    trajectory = {
+        "schema_version": "ATIF-v2.0",
+        "session_id": session_id or uuid.uuid4().hex[:12],
+        "agent": {"name": "aflock", "mode": "cli", "model_name": model},
+        "steps": steps,
+        "final_metrics": {
+            "total_prompt_tokens": prompt_tokens,
+            "total_completion_tokens": completion_tokens,
+            "total_cached_tokens": cached_tokens,
+            "total_tool_calls": n_tool_calls,
+            "total_agent_steps": n_turns,
+            "stop_reason": stop_reason,
+        },
+    }
+    return {
+        "trajectory": trajectory,
+        "event_types": event_types,
+        "n_turns": n_turns,
+        "n_tool_calls": n_tool_calls,
+        "atif_steps": len(steps),
+        "n_input_tokens": prompt_tokens,
+        "n_output_tokens": completion_tokens,
+        "n_cached_tokens": cached_tokens,
+        "stop_reason": stop_reason,
+        "final_text": final_text[:2000],
+        "event_errors": error_msgs,
+        "meta_events": meta_events[:6],
+        "sample_events": sample_events if not n_tool_calls else [],
+    }
+
+
+def _merge_info(raw_info: Any, harbor_meta: dict[str, Any]) -> str:
+    base: dict[str, Any] = {}
+    if isinstance(raw_info, str) and raw_info.strip():
+        try:
+            parsed = json.loads(raw_info)
+            if isinstance(parsed, dict):
+                base = parsed
+        except json.JSONDecodeError:
+            base = {"raw_info": raw_info}
+    elif isinstance(raw_info, dict):
+        base = dict(raw_info)
+    base["harbor"] = harbor_meta
+    return json.dumps(base, ensure_ascii=False)
+
+
+def _run_one_real_task(
+    row_id: str,
+    row_data: Any,
+    ctx: PipeContext,
+    harbor_bin: Path,
+    harbor_version: str,
+    model: str,
+    mode: str,
+    agent_timeout_s: int,
+    verifier_timeout_s: int,
+    container_memory_mb: int,
+    container_cpus: float,
+    keep_trajectory: bool,
+    log_tail_chars: int,
+) -> dict[str, Any]:
+    t_total = time.monotonic()
+    pod_host = socket.gethostname()
+    meta: dict[str, Any] = {
+        "task_id": row_id,
+        "status": "error",
+        "reward": None,
+        "rewards": {},
+        "rollout_error": "",
+        "harbor_version": harbor_version,
+        "agent": "aflock",
+        "agent_mode": mode,
+        "model": model,
+        "worker_index": ctx.job.worker_index,
+        "num_workers": ctx.job.num_workers,
+        "pod_hostname": pod_host,
+    }
+    scratch = Path(tempfile.mkdtemp(prefix=f"hb_real_{os.getpid()}_"))
+    try:
+        payload = json.loads(row_data) if isinstance(row_data, str) else dict(row_data)
+        task_toml = str(payload.get("task_toml") or "")
+        instruction = str(payload.get("instruction_md") or "")
+        env_files: dict[str, str] = dict(payload.get("environment_files") or {})
+        test_files: dict[str, str] = dict(payload.get("test_files") or {})
+        meta["title"] = payload.get("title") or instruction.splitlines()[0][:120] if instruction else row_id
+        meta["source_task"] = payload.get("source_task", row_id)
+
+        if not instruction or "Dockerfile" not in env_files or "test.sh" not in test_files:
+            raise ValueError(f"Task {row_id} missing required instruction_md / Dockerfile / test.sh")
+
+        # 1. Materialize verbatim Harbor task dir & validate with native Rust `harbor lint --json`
+        task_dir = scratch / "task"
+        (task_dir / "environment").mkdir(parents=True, exist_ok=True)
+        (task_dir / "tests").mkdir(parents=True, exist_ok=True)
+        (task_dir / "task.toml").write_text(task_toml, encoding="utf-8")
+        (task_dir / "instruction.md").write_text(instruction, encoding="utf-8")
+        _write_b64_tree(task_dir / "environment", env_files)
+        _write_b64_tree(task_dir / "tests", test_files)
+
+        df_text = (task_dir / "environment" / "Dockerfile").read_text(encoding="utf-8", errors="replace")
+        meta["base_image"] = _extract_base_image(df_text)
+        lint_ok, lint_issues, lint_rc = _run_harbor_lint(harbor_bin, task_dir)
+        meta["lint_ok"] = lint_ok
+        meta["lint_rc"] = lint_rc
+        meta["lint_issue_count"] = len(lint_issues)
+        meta["lint_issues"] = lint_issues[:10]
+
+        # 2. Build real task container image via ctx.sandbox.build()
+        image_tag = f"harbor-real-{_safe_tag_slug(row_id)}:latest"
+        t_build = time.monotonic()
+        with ctx.sandbox.workspace(prefix="hb-build-") as ws:
+            shutil.copytree(task_dir / "environment", ws.path, dirs_exist_ok=True)
+            built_tag = ctx.sandbox.build(ws.path, image_tag, lifecycle=ctx.lifecycle)
+        meta["build_s"] = round(time.monotonic() - t_build, 3)
+        meta["built_image"] = str(built_tag)
+        ctx.reporter.log(f"[harbor_real] {row_id}: built {built_tag} ({meta['base_image']}) in {meta['build_s']}s")
+        ctx.lifecycle.heartbeat()
+
+        # 3. Start isolated DinD container & stage aflock + CA bundle
+        ca_bundle = _worker_ca_bundle()
+        mem_bytes = container_memory_mb * 1024 * 1024 if container_memory_mb > 0 else None
+        cpus = container_cpus if container_cpus > 0 else None
+        with ctx.sandbox.create(
+            str(built_tag),
+            memory_bytes=mem_bytes,
+            cpus=cpus,
+            network=True,
+            lifecycle=ctx.lifecycle,
+        ) as sb:
+            mk = sb.run(f"mkdir -p {LOGS_DIRS} {CA_DATA_DIR} && chmod 777 {LOGS_DIRS}", user="0", deadline_s=60)
+            if _sb_rc(mk) != 0:
+                raise RuntimeError(f"mkdir /logs failed: {_sb_out(mk)[:400]}")
+
+            pwd_res = sb.run("pwd", deadline_s=30)
+            workdir = (getattr(pwd_res, "stdout", "") or "").strip() or "/app"
+            meta["workdir"] = workdir
+
+            t_stage = time.monotonic()
+            ctx.agent.stage_binary(sb, verify=True)
+            if ca_bundle is not None:
+                sb.copy_in(ca_bundle, CA_BUNDLE_IN_CONTAINER)
+            meta["stage_s"] = round(time.monotonic() - t_stage, 3)
+
+            # 4. Solve phase: real aflock agent -> built-in DCD DeepSeek
+            ctx.reporter.log(f"[harbor_real] {row_id}: starting aflock ({model}, mode={mode}) in {workdir}")
+            t_solve = time.monotonic()
+            agent_env: dict[str, str] = {}
+            if ca_bundle is not None:
+                agent_env["SSL_CERT_FILE"] = CA_BUNDLE_IN_CONTAINER
+            turn = ctx.agent.run(
+                instruction,
+                session=sb,
+                model=model,
+                mode=mode,
+                flags=("--json", "--verbatim"),
+                cwd=workdir,
+                env=agent_env,
+                timeout_s=agent_timeout_s,
+                lifecycle=ctx.lifecycle,
+            )
+            meta["solve_s"] = round(time.monotonic() - t_solve, 3)
+            meta["agent_exit_code"] = getattr(turn, "exit_code", None)
+            meta["agent_timed_out"] = bool(getattr(turn, "timed_out", False))
+            meta["agent_cancelled"] = bool(getattr(turn, "cancelled", False))
+
+            raw_agent_out = str(getattr(turn, "answer", "") or getattr(turn, "stdout", "") or "")
+            raw_agent_err = str(getattr(turn, "stderr_tail", "") or getattr(turn, "stderr", "") or "")
+            parsed_atif = parse_aflock_ndjson(
+                raw_agent_out,
+                instruction,
+                model,
+                session_id=f"{row_id}-{uuid.uuid4().hex[:8]}",
+            )
+            meta["atif_steps"] = parsed_atif["atif_steps"]
+            meta["n_turns"] = parsed_atif["n_turns"]
+            meta["n_tool_calls"] = parsed_atif["n_tool_calls"]
+            meta["n_input_tokens"] = parsed_atif["n_input_tokens"]
+            meta["n_output_tokens"] = parsed_atif["n_output_tokens"]
+            meta["n_cached_tokens"] = parsed_atif["n_cached_tokens"]
+            meta["stop_reason"] = parsed_atif["stop_reason"]
+            meta["event_types"] = parsed_atif["event_types"]
+            meta["agent_event_errors"] = parsed_atif["event_errors"][:5]
+            meta["agent_meta_events"] = parsed_atif.get("meta_events", [])
+            meta["agent_stderr_tail"] = _tail(raw_agent_err, 2000)
+            meta["agent_final_text"] = parsed_atif["final_text"]
+            if parsed_atif["sample_events"]:
+                meta["agent_sample_events"] = parsed_atif["sample_events"]
+            if keep_trajectory:
+                meta["trajectory"] = parsed_atif["trajectory"]
+                if not parsed_atif["event_types"]:
+                    meta["agent_stdout_tail"] = _tail(raw_agent_out, 4000)
+
+            ctx.reporter.log(
+                f"[harbor_real] {row_id}: aflock finished in {meta['solve_s']}s "
+                f"rc={meta['agent_exit_code']} timed_out={meta['agent_timed_out']} "
+                f"turns={meta['n_turns']} tools={meta['n_tool_calls']} "
+                f"tok={meta['n_input_tokens']}/{meta['n_output_tokens']}"
+            )
+            ctx.lifecycle.heartbeat()
+
+            # Snapshot container workspace after aflock finishes
+            ws_snap = sb.run(f"ls -la {workdir} 2>&1 | head -n 40", deadline_s=15)
+            meta["workspace_after_solve"] = _tail(str(getattr(ws_snap, "stdout", "") or ""), 2000)
+
+            # 5. Verifier phase: copy verbatim tests/* to /tests and grade
+            t_ver = time.monotonic()
+            sb.run(f"rm -f -- {REWARD_TEXT} {REWARD_JSON} && mkdir -p {TESTS_DIR}", user="0", deadline_s=30)
+            sb.copy_in(task_dir / "tests", TESTS_DIR)
+            sb.run(f"chmod +x {TEST_SCRIPT}", user="0", deadline_s=30)
+
+            test_sh_text = (task_dir / "tests" / "test.sh").read_text(encoding="utf-8", errors="replace")
+            has_pytest_outputs = (task_dir / "tests" / "test_outputs.py").is_file()
+            is_uv_boilerplate = (
+                has_pytest_outputs
+                and "astral.sh/uv" in test_sh_text
+                and "uv run pytest /tests/test_outputs.py" in test_sh_text
+            )
+            has_local_pytest = sb.run("which pytest >/dev/null 2>&1", deadline_s=10)
+            if is_uv_boilerplate and _sb_rc(has_local_pytest) != 0 and BUNDLED_PYTEST_TAR.is_file():
+                meta["verifier_mode"] = "offline_pytest_verbatim_tests"
+                sb.copy_in(BUNDLED_PYTEST_TAR, "/tmp/pytest-verifier.tar.gz")
+                ver_cmd = (
+                    f"set -u; "
+                    f"mkdir -p /opt /logs/verifier && "
+                    f"tar -xzf /tmp/pytest-verifier.tar.gz -C /opt && "
+                    f"rm -f /tmp/pytest-verifier.tar.gz && "
+                    f"cd {workdir} && "
+                    f"/opt/py/bin/python3 -m pytest /tests/test_outputs.py -rA > {TEST_STDOUT} 2>&1; "
+                    f"RC=$?; "
+                    f"if [ $RC -eq 0 ]; then echo 1 > {REWARD_TEXT}; else echo 0 > {REWARD_TEXT}; fi; "
+                    f"exit $RC"
+                )
+            else:
+                meta["verifier_mode"] = "test_sh_verbatim"
+                ver_cmd = (
+                    f"cd {workdir} && DEBIAN_FRONTEND=noninteractive bash {TEST_SCRIPT} "
+                    f"> {TEST_STDOUT} 2>&1"
+                )
+            ver_res = sb.run(ver_cmd, user="0", deadline_s=verifier_timeout_s, lifecycle=ctx.lifecycle)
+            meta["verify_s"] = round(time.monotonic() - t_ver, 3)
+            meta["verifier_exit_code"] = _sb_rc(ver_res)
+            meta["verifier_timed_out"] = bool(getattr(ver_res, "timed_out", False))
+
+            lim = max(500, log_tail_chars)
+            log_res = sb.run(f"tail -c {lim + 1} {TEST_STDOUT} 2>/dev/null || true", deadline_s=30)
+            ver_log = _tail(str(getattr(log_res, "stdout", "") or ""), lim)
+            meta["verifier_log"] = ver_log
+            meta["verifier_summary"] = _extract_pytest_summary(ver_log)
+
+            # Quick diagnostic if boilerplate apt/curl timed out: check python3/pytest/env proxy presence
+            if meta["verifier_timed_out"]:
+                diag = sb.run(
+                    "echo py=$(which python3 2>/dev/null || echo none) pytest=$(which pytest 2>/dev/null || echo none) "
+                    "proxy_set=$( [ -n \"${http_proxy:-}${HTTP_PROXY:-}\" ] && echo yes || echo no )",
+                    deadline_s=15,
+                )
+                meta["verifier_env_diag"] = str(getattr(diag, "stdout", "") or "").strip()
+
+            rew_res = sb.run(
+                f"printf '__HARBOR_REWARD_TXT__:'; "
+                f"if [ -f {REWARD_TEXT} ]; then cat {REWARD_TEXT}; else echo MISSING; fi; "
+                f"printf '\\n__HARBOR_REWARD_JSON__:'; "
+                f"if [ -f {REWARD_JSON} ]; then cat {REWARD_JSON}; else echo MISSING; fi; echo",
+                deadline_s=30,
+            )
+            reward, rewards_dict = _parse_reward(str(getattr(rew_res, "stdout", "") or ""))
+            meta["reward"] = reward
+            meta["rewards"] = rewards_dict
+            meta["status"] = "ok" if reward is not None else "verifier_error"
+            if reward is None:
+                meta["rollout_error"] = (
+                    f"verifier timed out after {verifier_timeout_s}s"
+                    if meta["verifier_timed_out"]
+                    else f"no reward file written (exit={meta['verifier_exit_code']})"
+                )
+
+            ctx.reporter.log(
+                f"[harbor_real] {row_id}: verify finished in {meta['verify_s']}s "
+                f"reward={reward} summary={meta['verifier_summary']!r}"
+            )
+    except Exception as exc:  # noqa: BLE001
+        meta["status"] = "error"
+        meta["rollout_error"] = f"{type(exc).__name__}: {str(exc)[:1000]}"
+        ctx.reporter.log(f"[harbor_real] {row_id}: ERROR {meta['rollout_error']}")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+        meta["total_s"] = round(time.monotonic() - t_total, 3)
+    return meta
+
+
+def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A001
+    """Execute each Harbor task row end-to-end with harbor-rs + aflock + DeepSeek."""
+    ids = list(batch.get("id", []))
+    datas = list(batch.get("data", [""] * len(ids)))
+    infos = list(batch.get("info", ["{}"] * len(ids)))
+    if not ids:
+        return {"id": [], "data": [], "info": []}
+
+    model = str(ctx.inputs.get_config("model", "deepseek-v4.1-flash-1214-main") or "deepseek-v4.1-flash-1214-main")
+    mode = str(ctx.inputs.get_config("mode", "cli") or "")
+    agent_timeout_s = max(30, int(ctx.inputs.get_config("agent_timeout_s", 360) or 360))
+    verifier_timeout_s = max(30, int(ctx.inputs.get_config("verifier_timeout_s", 240) or 240))
+    container_memory_mb = max(0, int(ctx.inputs.get_config("container_memory_mb", 4096) or 0))
+    container_cpus = float(str(ctx.inputs.get_config("container_cpus", "2.0") or "2.0"))
+    keep_trajectory = bool(ctx.inputs.get_config("keep_trajectory", True))
+    log_tail_chars = int(ctx.inputs.get_config("log_tail_chars", 8000) or 8000)
+    bin_override = str(ctx.inputs.get_config("harbor_bin_override", "") or "")
+
+    harbor_bin, harbor_version = _stage_harbor_bin(bin_override)
+    out_infos: list[str] = []
+    for i, row_id in enumerate(ids):
+        meta = _run_one_real_task(
+            str(row_id),
+            datas[i],
+            ctx,
+            harbor_bin,
+            harbor_version,
+            model,
+            mode,
+            agent_timeout_s,
+            verifier_timeout_s,
+            container_memory_mb,
+            container_cpus,
+            keep_trajectory,
+            log_tail_chars,
+        )
+        out_infos.append(_merge_info(infos[i], meta))
+    return {"id": ids, "data": datas, "info": out_infos}
