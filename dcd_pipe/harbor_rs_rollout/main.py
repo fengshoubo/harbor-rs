@@ -78,23 +78,12 @@ def _probe_ping(endpoint: str, timeout_s: float = 2.0) -> bool:
 
 
 def _detect_docker_endpoint(ctx: PipeContext | None = None) -> str:
-    candidates: list[str] = []
-    for key in ("DOCKER_HOST", "DCD_PIPE_SANDBOX_HOST"):
-        val = (os.environ.get(key) or "").strip()
-        if val:
-            candidates.append(val)
     if ctx is not None and getattr(ctx, "sandbox", None) is not None:
         for attr in ("host", "_host"):
             val = str(getattr(ctx.sandbox, attr, "") or "").strip()
-            if val and val not in candidates:
-                candidates.append(val)
-    for fallback in ("tcp://127.0.0.1:2375", "unix:///var/run/docker.sock"):
-        if fallback not in candidates:
-            candidates.append(fallback)
-    for cand in candidates:
-        if _probe_ping(cand, timeout_s=1.5):
-            return cand
-    return candidates[0]
+            if val:
+                return val
+    return "tcp://127.0.0.1:2375"
 
 
 def _docker_diag(ctx: PipeContext | None) -> str:
@@ -185,17 +174,16 @@ def _wait_for_docker(endpoint: str, ctx: PipeContext, timeout_s: float = 90.0) -
     deadline = time.monotonic() + timeout_s
     last_err: Exception | None = None
     while time.monotonic() < deadline:
-        for cand in dict.fromkeys([endpoint, "tcp://127.0.0.1:2375", "unix:///var/run/docker.sock"]):
-            try:
-                st, body = _docker_http_request(cand, "GET", "/_ping", timeout_s=3.0)
-                if st == 200:
-                    ctx.reporter.log(
-                        f"[harbor_rs] Docker daemon ready at {cand} "
-                        f"({body.decode(errors='ignore').strip()}) | {_docker_diag(ctx)}"
-                    )
-                    return cand
-            except Exception as exc:  # noqa: BLE001
-                last_err = exc
+        try:
+            st, body = _docker_http_request(endpoint, "GET", "/_ping", timeout_s=3.0)
+            if st == 200:
+                ctx.reporter.log(
+                    f"[harbor_rs] Docker daemon ready at {endpoint} "
+                    f"({body.decode(errors='ignore').strip()}) | {_docker_diag(ctx)}"
+                )
+                return endpoint
+        except Exception as exc:  # noqa: BLE001
+            last_err = exc
         ctx.lifecycle.heartbeat()
         time.sleep(0.5)
     raise RuntimeError(
@@ -544,27 +532,11 @@ def _run_capability_probe(
         "diag": _docker_diag(ctx),
     }
 
-    # 1) Probe DCD_PIPE_SANDBOX_BROKER as Docker Engine HTTP-over-Unix-socket
-    broker_path = (os.environ.get("DCD_PIPE_SANDBOX_BROKER") or "").strip()
-    broker_info: dict[str, Any] = {"env_path": broker_path}
-    if broker_path:
-        bp = Path(broker_path)
-        broker_info["exists"] = bp.exists()
-        if bp.exists():
-            ep = broker_path if broker_path.startswith("unix://") else f"unix://{broker_path}"
-            try:
-                st, body = _docker_http_request(ep, "GET", "/_ping", timeout_s=5.0)
-                broker_info["ping_status"] = st
-                broker_info["ping_body"] = body.decode(errors="replace")[:200]
-            except Exception as exc:  # noqa: BLE001
-                broker_info["ping_error"] = repr(exc)[:300]
-            try:
-                st_v, body_v = _docker_http_request(ep, "GET", "/version", timeout_s=5.0)
-                broker_info["version_status"] = st_v
-                broker_info["version_body"] = body_v.decode(errors="replace")[:300]
-            except Exception as exc:  # noqa: BLE001
-                broker_info["version_error"] = repr(exc)[:300]
-    probe["broker_http"] = broker_info
+    # 1) Report ctx.sandbox capability metadata
+    probe["ctx_sandbox_meta"] = {
+        "granted": bool(getattr(ctx.sandbox, "granted", False)),
+        "host": getattr(ctx.sandbox, "host", None),
+    }
 
     # 2) Probe ctx.sandbox.build() + ctx.sandbox.run() using bundled static busybox
     sb_info: dict[str, Any] = {}
@@ -791,6 +763,14 @@ def _run_llm_turns_http(
             "source": "agent",
             "model_name": "mock/terminus-2",
             "message": msg_content[:256],
+            "tool_calls": [
+                {
+                    "tool_call_id": f"ep{turn_idx}_cmd{cmd_idx}",
+                    "function_name": "shell_exec",
+                    "arguments": {"command": cmd_str},
+                }
+                for cmd_idx, cmd_str in enumerate(step_cmds)
+            ],
             "metrics": {
                 "prompt_tokens": int(usage.get("prompt_tokens", 0)),
                 "completion_tokens": int(usage.get("completion_tokens", 0)),
@@ -867,13 +847,18 @@ def _exec_one_dcd_sandbox_task(
         stderr = str(getattr(res, "stderr", "") or "")
         rc = getattr(res, "returncode", getattr(res, "exit_code", 0))
         reward: float | None = None
+        container_stdout = ""
         delim = f"__HARBOR_REWARD_{marker}__:"
         if delim in stdout:
-            tail = stdout.split(delim, 1)[1].strip().splitlines()[0].strip()
+            head, tail_part = stdout.split(delim, 1)
+            container_stdout = head.strip()[:2000]
+            tail = tail_part.strip().splitlines()[0].strip()
             try:
                 reward = float(tail)
             except ValueError:
                 reward = None
+        else:
+            container_stdout = stdout.strip()[:2000]
         dur_ms = round((time.monotonic() - t0) * 1000.0, 2)
         out: dict[str, Any] = {
             "reward": reward,
@@ -888,11 +873,24 @@ def _exec_one_dcd_sandbox_task(
             "sandbox_rc": rc,
         }
         if keep_trajectory and atif_steps:
+            obs_payload: dict[str, Any] = {
+                "container_stdout": container_stdout,
+                "verifier_reward": reward,
+                "sandbox_rc": rc,
+            }
+            if stderr.strip():
+                obs_payload["container_stderr"] = stderr.strip()[:500]
+            atif_steps[-1] = {**atif_steps[-1], "observation": obs_payload}
             out["trajectory"] = {
                 "schema_version": "ATIF-v2.0",
                 "session_id": marker,
                 "agent": {"name": agent_name, "version": "0.31.0"},
                 "steps": atif_steps,
+                "final_metrics": {
+                    "total_prompt_tokens": prompt_tokens,
+                    "total_completion_tokens": comp_tokens,
+                    "verifier_reward": reward,
+                },
             }
         return out
     except Exception as exc:  # noqa: BLE001
@@ -977,7 +975,7 @@ def _run_dcd_sandbox_batch(
             "llm_stateful": llm_stateful if agent_name == "terminus-2" else False,
             "n_concurrent": max_workers,
             "harbor_version": harbor_version,
-            "docker_endpoint": os.environ.get("DCD_PIPE_SANDBOX_BROKER", "ctx.sandbox"),
+            "docker_endpoint": "ctx.sandbox",
             "docker_load_s": round(build_s, 3),
             "worker_index": ctx.job.worker_index,
             "num_workers": ctx.job.num_workers,
@@ -1116,9 +1114,6 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
         sub_env = os.environ.copy()
         sub_env["NO_PROXY"] = "127.0.0.1,localhost"
         sub_env["no_proxy"] = "127.0.0.1,localhost"
-        if env_mode == "docker" and docker_endpoint:
-            sub_env["DOCKER_HOST"] = docker_endpoint
-            sub_env["DCD_PIPE_SANDBOX_HOST"] = docker_endpoint
 
         stdout_file = work_dir / "harbor_stdout.json"
         stderr_file = work_dir / "harbor_stderr.log"
