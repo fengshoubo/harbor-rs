@@ -641,6 +641,102 @@ def _pull_with_retry(
     return attempts
 
 
+_COMPACTION_RE_MARKERS = ("Primary Request and Intent",)
+_CLI_FATAL_ERR_MARKERS = (
+    "unknown flag",
+    "unknown option",
+    "unrecognized option",
+    "unrecognized argument",
+    "invalid config",
+    "invalid profile",
+    "unknown component",
+    "no such option",
+    "unexpected argument",
+    "--config",
+    "profile.toml",
+    "an instance is",
+)
+
+
+def _build_aflock_profile(reasoning_effort: str) -> str | None:
+    """Build a raw format-3 aflock profile TOML without a bare [comp] header."""
+    eff = str(reasoning_effort or "").strip()
+    if not eff:
+        return None
+    return (
+        "[mode]\n"
+        "format = 3\n\n"
+        "[comp.sampling]\n"
+        'use = "d.sampling"\n\n'
+        "[comp.sampling.config]\n"
+        f"reasoning_effort = {json.dumps(eff)}\n"
+    )
+
+
+def _is_compaction_exit(final_text: str) -> bool:
+    """Detect when aflock emitted a compaction summary as its final response instead of finishing."""
+    if not final_text:
+        return False
+    if "<analysis>" in final_text and "<summary>" in final_text:
+        return True
+    return any(marker in final_text for marker in _COMPACTION_RE_MARKERS)
+
+
+def _extract_chat_id(meta_events: list[dict[str, Any]]) -> str:
+    """Extract the aflock session chat_id from captured chat_meta events."""
+    for ev in meta_events or []:
+        if isinstance(ev, dict):
+            cid = ev.get("chat_id")
+            if isinstance(cid, str) and cid.strip():
+                return cid.strip()
+    return ""
+
+
+def _classify_resume_reason(
+    parsed_atif: dict[str, Any],
+    exit_code: Any,
+    timed_out: bool,
+    cancelled: bool,
+    stderr_text: str = "",
+) -> str:
+    """Return 'api_error', 'continuation_cap', 'compaction_exit', or '' (clean/non-retryable)."""
+    if timed_out or cancelled:
+        return ""
+    err_low = (stderr_text or "").lower()
+    if any(m in err_low for m in _CLI_FATAL_ERR_MARKERS):
+        return ""
+    stop_reason = str(parsed_atif.get("stop_reason") or "").strip().lower()
+    if stop_reason == "error":
+        return "api_error"
+    if exit_code not in (0, None) and int(parsed_atif.get("n_tool_calls") or 0) == 0:
+        return "api_error"
+    if exit_code not in (0, None) and not stop_reason:
+        return "api_error"
+    if stop_reason == "continuation_cap":
+        return "continuation_cap"
+    if _is_compaction_exit(str(parsed_atif.get("final_text") or "")):
+        return "compaction_exit"
+    return ""
+
+
+def _resume_prompt_for(reason: str) -> str:
+    if reason == "compaction_exit":
+        return (
+            "Your previous turn emitted a compaction summary instead of completing the task. "
+            "Continue executing the task using tools from your current workspace state, verify "
+            "your work against all requirements, and finish cleanly."
+        )
+    if reason == "continuation_cap":
+        return (
+            "Continue executing the remaining steps from the current workspace state to finish "
+            "and verify the task cleanly."
+        )
+    return (
+        "Continue from where you left off. Complete the task and verify your solution against "
+        "all requirements. Do not restart from scratch if work is already in place."
+    )
+
+
 def _run_one_real_task(
     row_id: str,
     row_data: Any,
@@ -657,6 +753,9 @@ def _run_one_real_task(
     log_tail_chars: int,
     pull_retries: int = 6,
     pull_stagger_s: float = 0.0,
+    reasoning_effort: str = "xhigh",
+    solve_stagger_s: float = 0.0,
+    max_agent_resumes: int = 6,
 ) -> dict[str, Any]:
     t_total = time.monotonic()
     pod_host = socket.gethostname()
@@ -780,58 +879,203 @@ def _run_one_real_task(
                 sb.run(f"chmod -R a+rX {CA_DATA_DIR}", user="0", deadline_s=30)
             meta["stage_s"] = round(time.monotonic() - t_stage, 3)
 
-            # 4. Solve phase: real aflock agent -> built-in DCD DeepSeek
-            ctx.reporter.log(f"[harbor_real] {row_id}: starting aflock ({model}, mode={mode}) in {workdir}")
+            # 4. Solve phase: real aflock agent -> built-in DCD DeepSeek (with stagger, effort profile & --chat resume)
+            solve_delay = _stagger_delay_s(ctx.job.worker_index, ctx.job.num_workers, solve_stagger_s)
+            meta["solve_stagger_s"] = solve_delay
+            if solve_delay > 0:
+                ctx.reporter.log(f"[harbor_real] {row_id}: staggering aflock launch by {solve_delay:.1f}s")
+                _sleep_with_heartbeat(solve_delay, ctx.lifecycle)
+
+            profile = _build_aflock_profile(reasoning_effort)
+            meta["reasoning_effort"] = reasoning_effort
+            ctx.reporter.log(
+                f"[harbor_real] {row_id}: starting aflock ({model}, mode={mode}, "
+                f"effort={reasoning_effort or 'default'}, max_resumes={max_agent_resumes}) in {workdir}"
+            )
             t_solve = time.monotonic()
+            solve_deadline = t_solve + agent_timeout_s
             agent_env: dict[str, str] = {}
             if ca_bundle is not None:
                 agent_env["SSL_CERT_FILE"] = CA_BUNDLE_IN_CONTAINER
-            turn = ctx.agent.run(
-                instruction,
-                session=sb,
-                model=model,
-                mode=mode,
-                flags=("--json", "--verbatim"),
-                cwd=workdir,
-                env=agent_env,
-                timeout_s=agent_timeout_s,
-                lifecycle=ctx.lifecycle,
-            )
-            meta["solve_s"] = round(time.monotonic() - t_solve, 3)
-            meta["agent_exit_code"] = getattr(turn, "exit_code", None)
-            meta["agent_timed_out"] = bool(getattr(turn, "timed_out", False))
-            meta["agent_cancelled"] = bool(getattr(turn, "cancelled", False))
 
-            raw_agent_out = str(getattr(turn, "answer", "") or getattr(turn, "stdout", "") or "")
-            raw_agent_err = str(getattr(turn, "stderr_tail", "") or getattr(turn, "stderr", "") or "")
-            parsed_atif = parse_aflock_ndjson(
-                raw_agent_out,
-                instruction,
-                model,
-                session_id=f"{row_id}-{uuid.uuid4().hex[:8]}",
-            )
-            meta["atif_steps"] = parsed_atif["atif_steps"]
-            meta["n_turns"] = parsed_atif["n_turns"]
-            meta["n_tool_calls"] = parsed_atif["n_tool_calls"]
-            meta["n_input_tokens"] = parsed_atif["n_input_tokens"]
-            meta["n_output_tokens"] = parsed_atif["n_output_tokens"]
-            meta["n_cached_tokens"] = parsed_atif["n_cached_tokens"]
-            meta["stop_reason"] = parsed_atif["stop_reason"]
-            meta["event_types"] = parsed_atif["event_types"]
-            meta["agent_event_errors"] = parsed_atif["event_errors"][:5]
-            meta["agent_meta_events"] = parsed_atif.get("meta_events", [])
-            meta["agent_stderr_tail"] = _tail(raw_agent_err, 2000)
-            meta["agent_final_text"] = parsed_atif["final_text"]
-            if parsed_atif["sample_events"]:
-                meta["agent_sample_events"] = parsed_atif["sample_events"]
+            session_id = f"{row_id}-{uuid.uuid4().hex[:8]}"
+            chat_id = ""
+            resume_events: list[dict[str, Any]] = []
+            merged_steps: list[dict[str, Any]] = []
+            merged_event_types: dict[str, int] = {}
+            merged_event_errors: list[str] = []
+            merged_meta_events: list[dict[str, Any]] = []
+            merged_sample_events: list[dict[str, Any]] = []
+            tot_turns = 0
+            tot_tool_calls = 0
+            tot_in_tok = 0
+            tot_out_tok = 0
+            tot_cache_tok = 0
+            last_exit_code: Any = None
+            last_timed_out = False
+            last_cancelled = False
+            last_stop_reason = ""
+            last_final_text = ""
+            last_stderr = ""
+            last_stdout = ""
+            next_prompt = instruction
+            next_resume_reason = ""
+
+            for attempt_idx in range(0, max(0, int(max_agent_resumes)) + 1):
+                remaining_s = int(solve_deadline - time.monotonic())
+                if attempt_idx > 0 and remaining_s < 90:
+                    ctx.reporter.log(
+                        f"[harbor_real] {row_id}: skipping resume #{attempt_idx} ({remaining_s}s left < 90s)"
+                    )
+                    break
+                turn_timeout_s = max(30, remaining_s if attempt_idx > 0 else agent_timeout_s)
+                if attempt_idx > 0 and chat_id:
+                    flags: tuple[str, ...] = ("--json", "--verbatim", "--chat", chat_id)
+                else:
+                    flags = ("--json", "--verbatim")
+                run_kwargs: dict[str, Any] = {
+                    "session": sb,
+                    "model": model,
+                    "mode": mode,
+                    "flags": flags,
+                    "cwd": workdir,
+                    "env": agent_env,
+                    "timeout_s": turn_timeout_s,
+                    "lifecycle": ctx.lifecycle,
+                }
+                if profile is not None and mode:
+                    run_kwargs["profile"] = profile
+
+                if attempt_idx > 0:
+                    ctx.reporter.log(
+                        f"[harbor_real] {row_id}: resume #{attempt_idx}/{max_agent_resumes} "
+                        f"reason={next_resume_reason} chat_id={chat_id or 'none'} timeout={turn_timeout_s}s"
+                    )
+                t_att = time.monotonic()
+                turn = ctx.agent.run(next_prompt, **run_kwargs)
+                att_s = round(time.monotonic() - t_att, 3)
+
+                last_exit_code = getattr(turn, "exit_code", None)
+                last_timed_out = bool(getattr(turn, "timed_out", False))
+                last_cancelled = bool(getattr(turn, "cancelled", False))
+                last_stdout = str(getattr(turn, "answer", "") or getattr(turn, "stdout", "") or "")
+                last_stderr = str(getattr(turn, "stderr_tail", "") or getattr(turn, "stderr", "") or "")
+
+                parsed_atif = parse_aflock_ndjson(
+                    last_stdout,
+                    next_prompt,
+                    model,
+                    session_id=session_id,
+                )
+                att_chat_id = _extract_chat_id(parsed_atif.get("meta_events", []))
+                if att_chat_id and not chat_id:
+                    chat_id = att_chat_id
+
+                # Merge trajectory steps with contiguous step_ids
+                for st in parsed_atif["trajectory"]["steps"]:
+                    step_copy = dict(st)
+                    step_copy["step_id"] = len(merged_steps) + 1
+                    merged_steps.append(step_copy)
+                tot_turns += parsed_atif["n_turns"]
+                tot_tool_calls += parsed_atif["n_tool_calls"]
+                tot_in_tok += parsed_atif["n_input_tokens"]
+                tot_out_tok += parsed_atif["n_output_tokens"]
+                tot_cache_tok += parsed_atif["n_cached_tokens"]
+                for k, v in parsed_atif["event_types"].items():
+                    merged_event_types[k] = merged_event_types.get(k, 0) + v
+                merged_event_errors.extend(parsed_atif["event_errors"])
+                merged_meta_events.extend(parsed_atif.get("meta_events", []))
+                if not merged_sample_events and parsed_atif["sample_events"]:
+                    merged_sample_events = parsed_atif["sample_events"]
+                last_stop_reason = parsed_atif["stop_reason"]
+                if parsed_atif["final_text"]:
+                    last_final_text = parsed_atif["final_text"]
+
+                if attempt_idx > 0:
+                    resume_events.append({
+                        "attempt": attempt_idx,
+                        "reason": next_resume_reason,
+                        "used_chat_id": bool(chat_id),
+                        "duration_s": att_s,
+                        "exit_code": last_exit_code,
+                        "stop_reason": last_stop_reason,
+                        "n_turns": parsed_atif["n_turns"],
+                        "n_tool_calls": parsed_atif["n_tool_calls"],
+                    })
+
+                resume_reason = _classify_resume_reason(
+                    parsed_atif,
+                    last_exit_code,
+                    last_timed_out,
+                    last_cancelled,
+                    last_stderr,
+                )
+                if not resume_reason or attempt_idx >= max(0, int(max_agent_resumes)):
+                    break
+                if int(solve_deadline - time.monotonic()) < 90:
+                    break
+                if resume_reason == "api_error":
+                    wait_s = min(60.0, 8.0 * (2 ** attempt_idx)) + random.uniform(1.0, 5.0)
+                else:
+                    wait_s = 2.0 + random.uniform(0.0, 2.0)
+                ctx.reporter.log(
+                    f"[harbor_real] {row_id}: attempt {attempt_idx} ended with {resume_reason} "
+                    f"(rc={last_exit_code}, stop={last_stop_reason!r}, tools={parsed_atif['n_tool_calls']}); "
+                    f"backing off {wait_s:.1f}s before resume"
+                )
+                _sleep_with_heartbeat(wait_s, ctx.lifecycle)
+                next_resume_reason = resume_reason
+                next_prompt = _resume_prompt_for(resume_reason)
+
+            meta["solve_s"] = round(time.monotonic() - t_solve, 3)
+            meta["agent_exit_code"] = last_exit_code
+            meta["agent_timed_out"] = last_timed_out
+            meta["agent_cancelled"] = last_cancelled
+            meta["chat_id"] = chat_id
+            meta["agent_resumes"] = len(resume_events)
+            meta["agent_resume_events"] = resume_events
+            meta["atif_steps"] = len(merged_steps)
+            meta["n_turns"] = tot_turns
+            meta["n_tool_calls"] = tot_tool_calls
+            meta["n_input_tokens"] = tot_in_tok
+            meta["n_output_tokens"] = tot_out_tok
+            meta["n_cached_tokens"] = tot_cache_tok
+            meta["stop_reason"] = last_stop_reason
+            meta["event_types"] = merged_event_types
+            meta["agent_event_errors"] = merged_event_errors[:10]
+            meta["agent_meta_events"] = merged_meta_events[:12]
+            meta["agent_stderr_tail"] = _tail(last_stderr, 2000)
+            meta["agent_final_text"] = last_final_text[:2000]
+            if merged_sample_events and not tot_tool_calls:
+                meta["agent_sample_events"] = merged_sample_events
             if keep_trajectory:
-                meta["trajectory"] = parsed_atif["trajectory"]
-                if not parsed_atif["event_types"]:
-                    meta["agent_stdout_tail"] = _tail(raw_agent_out, 4000)
+                meta["trajectory"] = {
+                    "schema_version": "ATIF-v2.0",
+                    "session_id": session_id,
+                    "agent": {
+                        "name": "aflock",
+                        "mode": mode,
+                        "model_name": model,
+                        "reasoning_effort": reasoning_effort,
+                    },
+                    "steps": merged_steps,
+                    "final_metrics": {
+                        "total_prompt_tokens": tot_in_tok,
+                        "total_completion_tokens": tot_out_tok,
+                        "total_cached_tokens": tot_cache_tok,
+                        "total_tool_calls": tot_tool_calls,
+                        "total_agent_steps": tot_turns,
+                        "stop_reason": last_stop_reason,
+                        "agent_resumes": len(resume_events),
+                    },
+                }
+                if not merged_event_types:
+                    meta["agent_stdout_tail"] = _tail(last_stdout, 4000)
 
             ctx.reporter.log(
                 f"[harbor_real] {row_id}: aflock finished in {meta['solve_s']}s "
                 f"rc={meta['agent_exit_code']} timed_out={meta['agent_timed_out']} "
+                f"resumes={meta['agent_resumes']} stop={meta['stop_reason']!r} "
                 f"turns={meta['n_turns']} tools={meta['n_tool_calls']} "
                 f"tok={meta['n_input_tokens']}/{meta['n_output_tokens']}"
             )
@@ -1006,8 +1250,11 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
     keep_trajectory = bool(ctx.inputs.get_config("keep_trajectory", True))
     log_tail_chars = int(ctx.inputs.get_config("log_tail_chars", 8000) or 8000)
     bin_override = str(ctx.inputs.get_config("harbor_bin_override", "") or "")
-    pull_retries = max(1, int(ctx.inputs.get_config("pull_retries", 6) or 6))
+    pull_retries = max(1, int(ctx.inputs.get_config("pull_retries", 8) or 8))
     pull_stagger_s = max(0.0, float(str(ctx.inputs.get_config("pull_stagger_s", "0") or "0")))
+    reasoning_effort = str(ctx.inputs.get_config("reasoning_effort", "xhigh") or "").strip()
+    solve_stagger_s = max(0.0, float(str(ctx.inputs.get_config("solve_stagger_s", "0") or "0")))
+    max_agent_resumes = max(0, int(ctx.inputs.get_config("max_agent_resumes", 6) or 0))
 
     harbor_bin, harbor_version = _stage_harbor_bin(bin_override)
     out_infos: list[str] = []
@@ -1028,6 +1275,9 @@ def map(batch: dict[str, list], ctx: PipeContext) -> dict[str, list]:  # noqa: A
             log_tail_chars,
             pull_retries=pull_retries,
             pull_stagger_s=pull_stagger_s,
+            reasoning_effort=reasoning_effort,
+            solve_stagger_s=solve_stagger_s,
+            max_agent_resumes=max_agent_resumes,
         )
         out_infos.append(_merge_info(infos[i], meta))
     return {"id": ids, "data": datas, "info": out_infos}

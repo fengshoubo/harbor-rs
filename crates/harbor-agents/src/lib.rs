@@ -333,6 +333,30 @@ struct TerminusResponse {
     task_complete: bool,
 }
 
+#[inline]
+fn is_retryable_status(status: reqwest::StatusCode) -> bool {
+    matches!(status.as_u16(), 408 | 429 | 500 | 502 | 503 | 504)
+}
+
+#[inline]
+fn is_retryable_reqwest_err(err: &reqwest::Error) -> bool {
+    err.is_timeout() || err.is_connect() || err.is_body() || err.is_request()
+}
+
+fn parse_retry_after_ms(headers: &reqwest::header::HeaderMap) -> Option<u64> {
+    let val = headers
+        .get(reqwest::header::RETRY_AFTER)?
+        .to_str()
+        .ok()?
+        .trim();
+    let secs = val.parse::<f64>().ok()?;
+    if secs.is_finite() && secs >= 0.0 {
+        Some((secs * 1000.0).min(30_000.0) as u64)
+    } else {
+        None
+    }
+}
+
 pub struct Terminus2Agent {
     agent_name: String,
     model_name: Option<String>,
@@ -341,6 +365,8 @@ pub struct Terminus2Agent {
     use_http2: bool,
     max_context_messages: usize,
     stateful: bool,
+    api_max_retries: usize,
+    api_retry_base_ms: u64,
 }
 
 impl Terminus2Agent {
@@ -389,7 +415,15 @@ impl Terminus2Agent {
             use_http2,
             max_context_messages,
             stateful,
+            api_max_retries: 5,
+            api_retry_base_ms: 500,
         }
+    }
+
+    pub fn with_api_retry(mut self, max_retries: usize, base_ms: u64) -> Self {
+        self.api_max_retries = max_retries;
+        self.api_retry_base_ms = base_ms;
+        self
     }
 
     async fn run_multi_turn(
@@ -480,6 +514,7 @@ impl Terminus2Agent {
         let mut total_input_tokens: u64 = 0;
         let mut total_output_tokens: u64 = 0;
         let mut total_cost_usd: f64 = 0.0;
+        let mut total_api_retries: usize = 0;
         let mut step_id: u64 = 2;
         let mut obs_buf: Vec<u8> = Vec::with_capacity(512);
         let mut msg_buf: String = String::with_capacity(256);
@@ -546,21 +581,87 @@ impl Terminus2Agent {
                 b
             };
 
-            let resp = client
-                .post(&url)
-                .header(reqwest::header::AUTHORIZATION, &auth_header)
-                .header(reqwest::header::CONTENT_TYPE, "application/json")
-                .body(body_bytes)
-                .send()
-                .await
-                .map_err(|e| anyhow!("LLM request to {url} failed on episode {ep}: {e}"))?;
+            let mut resp_bytes_opt: Option<Bytes> = None;
+            let mut last_err: Option<anyhow::Error> = None;
+            for attempt in 0..=self.api_max_retries {
+                let send_res = client
+                    .post(&url)
+                    .header(reqwest::header::AUTHORIZATION, &auth_header)
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .body(body_bytes.clone())
+                    .send()
+                    .await;
+                let resp = match send_res {
+                    Ok(r) => r,
+                    Err(e) => {
+                        let retryable = is_retryable_reqwest_err(&e);
+                        last_err = Some(anyhow!(
+                            "LLM request to {url} failed on episode {ep} (attempt {}/{}): {e}",
+                            attempt + 1,
+                            self.api_max_retries + 1
+                        ));
+                        if retryable && attempt < self.api_max_retries {
+                            let shift = attempt.min(16) as u32;
+                            let delay_ms = self
+                                .api_retry_base_ms
+                                .saturating_mul(1u64 << shift)
+                                .min(30_000);
+                            total_api_retries += 1;
+                            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+                            continue;
+                        }
+                        return Err(last_err.unwrap());
+                    }
+                };
 
-            if !resp.status().is_success() {
-                let st = resp.status();
-                let txt = resp.text().await.unwrap_or_default();
-                return Err(anyhow!("LLM endpoint returned HTTP {st}: {txt}"));
+                if !resp.status().is_success() {
+                    let st = resp.status();
+                    let retry_after_ms = parse_retry_after_ms(resp.headers());
+                    let txt = resp.text().await.unwrap_or_default();
+                    let err = anyhow!("LLM endpoint returned HTTP {st}: {txt}");
+                    if is_retryable_status(st) && attempt < self.api_max_retries {
+                        let shift = attempt.min(16) as u32;
+                        let delay_ms = retry_after_ms.unwrap_or_else(|| {
+                            self.api_retry_base_ms
+                                .saturating_mul(1u64 << shift)
+                                .min(30_000)
+                        });
+                        total_api_retries += 1;
+                        last_err = Some(err);
+                        tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+                        continue;
+                    }
+                    return Err(err);
+                }
+
+                match resp.bytes().await {
+                    Ok(b) => {
+                        resp_bytes_opt = Some(b);
+                        break;
+                    }
+                    Err(e) => {
+                        let retryable = is_retryable_reqwest_err(&e);
+                        last_err = Some(anyhow!(
+                            "LLM response body read failed on episode {ep} (attempt {}/{}): {e}",
+                            attempt + 1,
+                            self.api_max_retries + 1
+                        ));
+                        if retryable && attempt < self.api_max_retries {
+                            let shift = attempt.min(16) as u32;
+                            let delay_ms = self
+                                .api_retry_base_ms
+                                .saturating_mul(1u64 << shift)
+                                .min(30_000);
+                            total_api_retries += 1;
+                            tokio::time::sleep(Duration::from_millis(delay_ms)).await;
+                            continue;
+                        }
+                        return Err(last_err.unwrap());
+                    }
+                }
             }
-            let resp_bytes = resp.bytes().await?;
+            let resp_bytes = resp_bytes_opt
+                .ok_or_else(|| last_err.unwrap_or_else(|| anyhow!("LLM request exhausted retries")))?;
             let body: ChatCompletionResp = serde_json::from_slice(&resp_bytes)?;
             if use_stateful {
                 prev_response_id = body.id.clone();
@@ -690,7 +791,10 @@ impl Terminus2Agent {
             n_cache_tokens: Some(0),
             n_output_tokens: Some(total_output_tokens),
             cost_usd: Some(total_cost_usd),
-            metadata: Some(json!({ "episodes": step_id - 2 })),
+            metadata: Some(json!({
+                "episodes": step_id - 2,
+                "api_retries": total_api_retries,
+            })),
         })
     }
 }
@@ -930,6 +1034,125 @@ mod tests {
         assert!(traj.validate().is_ok());
 
         let _ = std::fs::remove_dir_all(&tmp);
+        handle.abort();
+    }
+
+    #[tokio::test]
+    async fn test_api_retry_recovers_from_503_and_429() {
+        use std::sync::Arc;
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let hits_srv = Arc::clone(&hits);
+        let handle = tokio::spawn(async move {
+            loop {
+                let Ok((mut sock, _)) = listener.accept().await else {
+                    break;
+                };
+                let hits_conn = Arc::clone(&hits_srv);
+                tokio::spawn(async move {
+                    let mut buf = Vec::with_capacity(8192);
+                    let mut tmp = [0u8; 4096];
+                    loop {
+                        buf.clear();
+                        let header_end = loop {
+                            let n = match sock.read(&mut tmp).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => n,
+                            };
+                            buf.extend_from_slice(&tmp[..n]);
+                            if let Some(pos) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                                break pos + 4;
+                            }
+                        };
+                        let hdr = String::from_utf8_lossy(&buf[..header_end]).to_string();
+                        let content_len: usize = hdr
+                            .lines()
+                            .find_map(|l| {
+                                let (k, v) = l.split_once(':')?;
+                                if k.eq_ignore_ascii_case("content-length") {
+                                    v.trim().parse().ok()
+                                } else {
+                                    None
+                                }
+                            })
+                            .unwrap_or(0);
+                        while buf.len() < header_end + content_len {
+                            let n = match sock.read(&mut tmp).await {
+                                Ok(0) | Err(_) => return,
+                                Ok(n) => n,
+                            };
+                            buf.extend_from_slice(&tmp[..n]);
+                        }
+                        let attempt = hits_conn.fetch_add(1, Ordering::SeqCst);
+                        let resp = if attempt == 0 {
+                            let body = "{\"error\":\"temporary overload\"}";
+                            format!(
+                                "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                                body.len(),
+                                body
+                            )
+                        } else if attempt == 1 {
+                            let body = "{\"error\":\"rate limited\"}";
+                            format!(
+                                "HTTP/1.1 429 Too Many Requests\r\nRetry-After: 0\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                                body.len(),
+                                body
+                            )
+                        } else {
+                            let inner = json!({
+                                "analysis": "recovered",
+                                "plan": "finish",
+                                "commands": [],
+                                "task_complete": true
+                            });
+                            let resp_body = json!({
+                                "id": "mock-retry",
+                                "object": "chat.completion",
+                                "model": "mock/terminus-2",
+                                "choices": [{"index": 0, "message": {"role": "assistant", "content": inner.to_string()}, "finish_reason": "stop"}],
+                                "usage": {"prompt_tokens": 50, "completion_tokens": 10, "total_tokens": 60}
+                            })
+                            .to_string();
+                            format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                                resp_body.len(),
+                                resp_body
+                            )
+                        };
+                        let _ = sock.write_all(resp.as_bytes()).await;
+                        return;
+                    }
+                });
+            }
+        });
+
+        let env = MockEnvironment {
+            start_delay: Duration::ZERO,
+            exec_delay: Duration::ZERO,
+            stop_delay: Duration::ZERO,
+            reward_value: "1".to_string(),
+        };
+        let agent = Terminus2Agent::new_with_opts(
+            "terminus-2",
+            Some("mock/terminus-2".to_string()),
+            Some(format!("http://{addr}/v1")),
+            3,
+            false,
+            0,
+        )
+        .with_api_retry(5, 10);
+
+        let ctx = agent
+            .run("Verify retry recovery", &env, Path::new("/tmp"))
+            .await
+            .expect("agent should recover from 503 and 429");
+        assert_eq!(hits.load(Ordering::SeqCst), 3);
+        assert_eq!(ctx.n_input_tokens, Some(50));
+        assert_eq!(ctx.n_output_tokens, Some(10));
+        let md = ctx.metadata.unwrap();
+        assert_eq!(md["episodes"], 1);
+        assert_eq!(md["api_retries"], 2);
         handle.abort();
     }
 }

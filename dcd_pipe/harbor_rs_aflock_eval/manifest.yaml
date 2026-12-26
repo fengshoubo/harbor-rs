@@ -64,3 +64,15 @@ config:
     type: str
     default: "0"
     label: Max initial stagger window (seconds) across workers before pulling images
+  - name: reasoning_effort
+    type: str
+    default: "xhigh"
+    label: Reasoning effort passed via aflock d.sampling profile (empty = default)
+  - name: solve_stagger_s
+    type: str
+    default: "0"
+    label: Max initial stagger window (seconds) across workers before launching aflock
+  - name: max_agent_resumes
+    type: int
+    default: 6
+    label: Max automatic --chat resume attempts on api_error, compaction_exit, or continuation_cap

@@ -7,8 +7,12 @@ from pathlib import Path
 
 from dcd_cli.pipe.package.loader import load_pipe_from_dir
 from harbor_rs_aflock_eval.main import (
+    _build_aflock_profile,
     _build_artifact_pack_cmd,
+    _classify_resume_reason,
+    _extract_chat_id,
     _extract_pytest_summary,
+    _is_compaction_exit,
     _parse_artifact_markers,
     _parse_ctrf_json,
     _parse_reward,
@@ -157,3 +161,34 @@ def test_stagger_and_pull_with_retry(monkeypatch) -> None:
     assert attempts == 3
     assert len(calls) == 3
     assert len(sleeps) == 2
+
+
+def test_v8_profile_compaction_and_resume_helpers() -> None:
+    from dcd_cli.pipe import harness
+
+    assert _build_aflock_profile("") is None
+    prof = _build_aflock_profile("xhigh")
+    assert isinstance(prof, str)
+    rendered = harness.layer_text(prof)
+    assert rendered == prof
+    assert "format = 3" in rendered
+    assert "\n[comp]\n" not in rendered
+    assert "[comp.sampling]" in rendered
+    assert 'use = "d.sampling"' in rendered
+    assert 'reasoning_effort = "xhigh"' in rendered
+
+    assert _is_compaction_exit("<analysis>foo</analysis>\n<summary>bar</summary>") is True
+    assert _is_compaction_exit("Summary:\n1. Primary Request and Intent: fix bug") is True
+    assert _is_compaction_exit("All tests pass and output written to /app/result.json.") is False
+
+    assert _extract_chat_id([{"type": "usage"}, {"type": "chat_meta", "chat_id": "abc-123"}]) == "abc-123"
+    assert _extract_chat_id([]) == ""
+
+    assert _classify_resume_reason({"stop_reason": "error", "n_tool_calls": 5, "final_text": ""}, 1, False, False) == "api_error"
+    assert _classify_resume_reason({"stop_reason": "", "n_tool_calls": 0, "final_text": ""}, 1, False, False) == "api_error"
+    assert _classify_resume_reason({"stop_reason": "continuation_cap", "n_tool_calls": 4, "final_text": ""}, 0, False, False) == "continuation_cap"
+    assert _classify_resume_reason({"stop_reason": "end_turn", "n_tool_calls": 4, "final_text": "<analysis>x</analysis><summary>y</summary>"}, 0, False, False) == "compaction_exit"
+    assert _classify_resume_reason({"stop_reason": "end_turn", "n_tool_calls": 4, "final_text": "Done."}, 0, False, False) == ""
+    assert _classify_resume_reason({"stop_reason": "error", "n_tool_calls": 0, "final_text": ""}, 1, False, False, "error: unknown flag --chat") == ""
+    assert _classify_resume_reason({"stop_reason": "error", "n_tool_calls": 0, "final_text": ""}, 1, False, False, "Error: --config profile.toml:4:1: an instance is `[comp.<id>]`") == ""
+    assert _classify_resume_reason({"stop_reason": "error", "n_tool_calls": 4, "final_text": ""}, 1, True, False) == ""
